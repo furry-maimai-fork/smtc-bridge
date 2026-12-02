@@ -127,6 +127,29 @@ export default function activate(folium) {
                     { value: 'kugou', label: { 'zh-CN': '酷狗音乐', en: 'Kugou Music' } },
                 ],
             },
+            {
+                key: 'spectrumEnabled',
+                type: 'boolean',
+                label: { 'zh-CN': '系统音频频谱（占位）', en: 'System-audio spectrum (placeholder)' },
+                description: {
+                    'zh-CN': '采集系统音频并驱动内置样式的频谱需要上游 Folia 开放写入接口；现在只保存开关，等 API 开放后接入。',
+                    en: 'Feeding built-in visualizers needs an upstream Folia write API. For now this only stores the switch.',
+                },
+                defaultValue: false,
+            },
+            {
+                key: 'spectrumGain',
+                type: 'number',
+                label: { 'zh-CN': '频谱增益', en: 'Spectrum gain' },
+                description: {
+                    'zh-CN': '将来采集系统音频时应用到频段/频谱的倍数（0.25–3）。',
+                    en: 'Multiplier applied to captured system-audio bands/spectrum (0.25–3).',
+                },
+                defaultValue: 1,
+                min: 0.25,
+                max: 3,
+                step: 0.05,
+            },
         ],
     });
 
@@ -150,6 +173,15 @@ export default function activate(folium) {
     const pushEnabled = () => {
         try {
             void folium.rpc.call('set-enabled', Boolean(values.enabled)).catch(() => {});
+        } catch { /* older host without rpc? */ }
+    };
+
+    const pushSpectrumOptions = () => {
+        try {
+            void folium.rpc.call('set-spectrum-options', {
+                enabled: Boolean(values.spectrumEnabled),
+                gain: Number(values.spectrumGain) || 1,
+            }).catch(() => {});
         } catch { /* older host without rpc? */ }
     };
 
@@ -335,6 +367,7 @@ export default function activate(folium) {
 
     onDispose(section.settings.onChange(() => {
         Object.assign(values, section.settings.get());
+        pushSpectrumOptions();
         if (!values.enabled) {
             pushEnabled();
             return;
@@ -366,6 +399,10 @@ export default function activate(folium) {
             parts.push('当前播放：没有其他播放器在播。');
         }
         parts.push(`舞台：${stage?.available ? '已连接' : '未连接'}${stage?.error ? `（${truncate(stage.error, 60)}）` : ''}`);
+        if (status.spectrum) {
+            const spectrum = status.spectrum;
+            parts.push(`频谱：${spectrum.available ? '可用' : '占位（等待上游 API）'} · 增益 ${spectrum.gain}${spectrum.enabled ? ' · 开' : ' · 关'}`);
+        }
         if (status.lastPush) {
             parts.push(`已推送：${truncate(status.lastPush.title, 30)} @ ${formatDuration(status.lastPush.positionMs)}`);
         }
@@ -465,6 +502,7 @@ export default function activate(folium) {
     }));
 
     pushEnabled();
+    pushSpectrumOptions();
     try {
         void folium.rpc.call('status').then((status) => {
             statusSection.lastStatus = status;

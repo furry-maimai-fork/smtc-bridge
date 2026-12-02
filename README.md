@@ -59,6 +59,21 @@ macOS:   AppleScript ┘
 - 封面：Windows 取 SMTC 缩略图；Linux 读 `mpris:artUrl`（`file://` 或 http）；macOS 取 Spotify 的 artwork URL。Music 没有可读的 artwork，封面会空着。
 - 歌词按歌名、歌手、时长打分匹配；优先用网易云（匿名可用），QQ/酷狗搜索需要登录。逐字时间来自音源本身（网易云 YRC 等）。
 
+## 频谱（占位，等待上游 API）
+
+系统音频采集和增益设置已经预留，但**当前还不能驱动 Folia 的内置样式**：
+
+- 模组设置里有 `系统音频频谱（占位）` 和 `频谱增益`（0.25–3），开关与增益会同步到主进程的 `status().spectrum`，命令「系统媒体桥：状态」能看到占位状态；
+- 内置样式读的是宿主的 `motionSignals.audioBands`，模组只有只读的 `ctx.audio`，没有写入接口；舞台模式也没有本地 `AnalyserNode`，所以内置样式不会收到模组采集的频谱。
+
+上游 issue：[#1387 允许模组写入外部音频频谱](https://github.com/chthollyphile/folia-major/issues/1387)（相关 [#1326 宿主自己采集系统音频](https://github.com/chthollyphile/folia-major/issues/1326)）。接口开放后，模组会按平台的采集方式接上：
+
+- Windows：WASAPI loopback（Electron desktop audio capture）；
+- Linux：PulseAudio / PipeWire monitor source；
+- macOS：ScreenCaptureKit / process tap。
+
+增益会直接乘到推送的频段和频谱上；采集只在用户打开开关时运行，音频只在本机内存里分析，不保存、不上传。
+
 ## 已知限制
 
 - **macOS 覆盖有限**：只支持 Spotify 和 Music。浏览器、VLC 等没有公开 now-playing API；要做只能带一个基于私有 MediaRemote 的原生 helper，本项目没有。

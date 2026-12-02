@@ -35,4 +35,5 @@ module.exports = function activate(api) {
         }
     });
     api.rpc.handle('set-enabled', (enabled) => bridge.setEnabled(enabled));
+    api.rpc.handle('set-spectrum-options', (options) => bridge.setSpectrumOptions(options || {}));
 };
