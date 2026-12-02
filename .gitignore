@@ -1,0 +1,5 @@
+*.log
+dev/stage-connection.json
+dev/probe/track.mp3
+.DS_Store
+node_modules/

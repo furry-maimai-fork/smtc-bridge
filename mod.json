@@ -1,0 +1,13 @@
+{
+  "folium": 1,
+  "id": "smtc-bridge",
+  "name": "系统媒体桥 SMTC Bridge",
+  "version": "0.2.0",
+  "author": "furry-maimai-fork",
+  "description": "读取系统当前播放，把曲目、封面、进度和歌词推给 Folia 的 Stage API，让 Folia 跟随别的播放器显示歌词而不自己发声。Windows 用 SMTC，Linux 用 MPRIS，macOS 支持 Spotify / Music（AppleScript）。",
+  "main": "index.cjs",
+  "client": "client.mjs",
+  "preview": "preview.png",
+  "permissions": [],
+  "folia": ">=0.8.0"
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>SMTC Probe</title></head>
+<body>
+<audio id="a" src="track.mp3" loop preload="auto"></audio>
+<script>
+const a = document.getElementById('a');
+navigator.mediaSession.metadata = new MediaMetadata({
+  title: '晴天',
+  artist: '周杰伦',
+  album: '叶惠美',
+  artwork: [{ src: 'cover.png', sizes: '512x512', type: 'image/png' }]
+});
+const syncPosition = () => {
+  if (!Number.isFinite(a.duration) || a.duration <= 0) return;
+  try {
+    navigator.mediaSession.setPositionState({
+      duration: a.duration,
+      playbackRate: a.playbackRate,
+      position: Math.min(a.currentTime, a.duration)
+    });
+  } catch (error) {
+    document.title = 'POS-ERR ' + error.message;
+  }
+};
+setInterval(syncPosition, 1000);
+a.addEventListener('play', syncPosition);
+navigator.mediaSession.setActionHandler('play', () => a.play());
+navigator.mediaSession.setActionHandler('pause', () => a.pause());
+a.play().then(syncPosition).catch(e => document.title = 'ERR ' + e.message);
+</script>
+</body></html>
