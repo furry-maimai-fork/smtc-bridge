@@ -57,7 +57,7 @@ macOS:   AppleScript ┘
   - macOS AppleScript 的 `player position` 也是实时读；
   - Windows SMTC 的 position 不是可靠时钟，按 `LastUpdatedTime` 外推，播放器暂停/恢复/拖动时重锚。状态命令会显示 `精确` / `外推` / `暂停` / `未同步`。
 - 封面：Windows 取 SMTC 缩略图；Linux 读 `mpris:artUrl`（`file://` 或 http）；macOS 取 Spotify 的 artwork URL。Music 没有可读的 artwork，封面会空着。
-- 歌词按歌名、歌手、时长打分匹配；优先用网易云（匿名可用），QQ/酷狗搜索需要登录。**汽水音乐**走匿名车机协议（`/search/` + `/media/mget/`，不需要汽水账号），自动排在最后，也可以在「歌词来源」里单独选「汽水音乐（匿名）」；返回 KRC 时带逐字时间轴。汽水搜索结果里翻唱很多，匹配会要求标题/歌手至少对得上，宁可没有歌词也不写错。
+- 歌词按歌名、歌手、时长打分匹配；优先用网易云（匿名可用），QQ/酷狗搜索需要登录。**汽水音乐**走匿名车机协议（`/search/` + `/media/mget/`，不需要汽水账号），自动排在最后，也可以在「歌词来源」里单独选「汽水音乐（匿名）」；返回 KRC 时带逐字时间轴。汽水搜索结果里翻唱很多，匹配会要求标题/歌手至少对得上，宁可没有歌词也不写错。汽水把「歌名 - 歌手」塞进 ARTIST、把当前歌词行塞进 TITLE 时，模组会先按 Lite 的规则拆回歌名/歌手再匹配。
 - 汽水的代码在 `lib/qishui.cjs`，协议客户端是从 [`qishui-music-api`](https://github.com/GSQZ/qishui-music-api)（MIT）vendored 到 `lib/vendor/qishui/` 的；设备号存在模组数据里，只用于匿名 token。
 
 ## 频谱（占位，等待上游 API）
