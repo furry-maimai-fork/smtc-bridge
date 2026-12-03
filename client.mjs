@@ -1,9 +1,12 @@
 // client.mjs
 // Folia side of the system media bridge: settings, status/control commands,
-// and lyric matching. The main entry owns the platform reader (SMTC on
-// Windows, MPRIS on Linux, AppleScript on macOS) and the Stage API; this file
-// matches the displayed Stage track against Folia's online sources and supplies
-// the lines through `lyrics.transform` + `lyrics.refresh()`.
+// lyric matching and the lyrics-tools player panel. The main entry owns the
+// platform reader (SMTC on Windows, MPRIS on Linux, AppleScript on macOS) and
+// the Stage API; this file matches the displayed Stage track against Folia's
+// online sources and supplies the lines through `lyrics.transform` +
+// `lyrics.refresh()`.
+
+import { createLyricsPanel } from './panel.mjs';
 
 const PROVIDER_LABELS = {
     auto: '自动（按可用音源）',
@@ -117,8 +120,8 @@ export default function activate(folium) {
                 type: 'select',
                 label: { 'zh-CN': '歌词来源', en: 'Lyrics source' },
                 description: {
-                    'zh-CN': '自动会依次尝试网易云、QQ、酷狗、汽水（匿名）；QQ/酷狗搜索需要登录。',
-                    en: 'Auto tries NetEase, QQ, Kugou and Qishui (anonymous) in order; QQ/Kugou search needs a signed-in account.',
+                    'zh-CN': '自动会依次尝试网易云、QQ、酷狗、汽水；QQ/酷狗搜索需要登录。',
+                    en: 'Auto tries NetEase, QQ, Kugou and Qishui in order; QQ/Kugou search needs a signed-in account.',
                 },
                 defaultValue: 'auto',
                 options: [
@@ -126,7 +129,7 @@ export default function activate(folium) {
                     { value: 'netease', label: { 'zh-CN': '网易云音乐', en: 'NetEase Cloud Music' } },
                     { value: 'qq', label: { 'zh-CN': 'QQ 音乐', en: 'QQ Music' } },
                     { value: 'kugou', label: { 'zh-CN': '酷狗音乐', en: 'Kugou Music' } },
-                    { value: 'qishui', label: { 'zh-CN': '汽水音乐（匿名）', en: 'Qishui (anonymous)' } },
+                    { value: 'qishui', label: { 'zh-CN': '汽水音乐', en: 'Qishui' } },
                 ],
             },
             {
@@ -171,6 +174,116 @@ export default function activate(folium) {
         inFlight: new Set(),
         lastMatchKey: null,
     };
+
+    const OFFSET_STORAGE_KEY = 'lyricOffsets';
+    const OFFSET_MIN = -3;
+    const OFFSET_MAX = 3;
+    const offsets = new Map();
+    let offsetSaveTimer = null;
+
+    const clampOffset = value => Math.min(OFFSET_MAX, Math.max(OFFSET_MIN, Math.round(Number(value) * 20) / 20));
+
+    const refreshLyricsSafely = () => {
+        try {
+            folium.lyrics.refresh();
+        } catch (error) {
+            if (!String(error?.message || error).includes('lyrics-unavailable-in-main-context')) {
+                log.warn('[Lyrics] refresh failed.', error);
+            }
+        }
+    };
+
+    const getOffsetSec = (song) => {
+        if (!song) return 0;
+        return offsets.get(cacheKeyOf(song.title, song.artist)) || 0;
+    };
+
+    const scheduleSaveOffsets = () => {
+        if (offsetSaveTimer) clearTimeout(offsetSaveTimer);
+        offsetSaveTimer = setTimeout(() => {
+            offsetSaveTimer = null;
+            const stored = {};
+            for (const [key, value] of offsets) stored[key] = value;
+            try {
+                void folium.storage.set(OFFSET_STORAGE_KEY, stored).catch(error => {
+                    log.warn('[Lyrics] could not save delays.', error);
+                });
+            } catch { /* storage unavailable */ }
+        }, 350);
+        offsetSaveTimer.unref?.();
+    };
+
+    const setOffsetSec = (song, value) => {
+        if (!song) return 0;
+        const key = cacheKeyOf(song.title, song.artist);
+        const offset = clampOffset(value);
+        if (offset === 0) offsets.delete(key);
+        else offsets.set(key, offset);
+        if (offsets.size > 200) {
+            const oldest = offsets.keys().next().value;
+            if (oldest) offsets.delete(oldest);
+        }
+        scheduleSaveOffsets();
+        refreshLyricsSafely();
+        return offset;
+    };
+
+    const shiftLyricLines = (lines, offsetSec) => {
+        if (!offsetSec || !Array.isArray(lines)) return lines;
+        return lines.map(line => {
+            const startTime = Math.max(0, line.startTime + offsetSec);
+            const endTime = Math.max(startTime + 0.001, line.endTime + offsetSec);
+            return {
+                ...line,
+                startTime,
+                endTime,
+                ...(Array.isArray(line.words) ? {
+                    words: line.words.map(word => ({
+                        ...word,
+                        startTime: Math.max(0, word.startTime + offsetSec),
+                        endTime: Math.max(0, word.endTime + offsetSec),
+                    })),
+                } : {}),
+            };
+        });
+    };
+
+    const applyManualLyrics = (song, entry) => {
+        if (!song || !entry?.lines?.length) return false;
+        const key = cacheKeyOf(song.title, song.artist);
+        if (statusSection.cache.size >= LYRIC_CACHE_LIMIT) {
+            const oldest = statusSection.cache.keys().next().value;
+            if (oldest) statusSection.cache.delete(oldest);
+        }
+        statusSection.cache.set(key, { ...entry, manual: true });
+        statusSection.lastMatchKey = key;
+        refreshLyricsSafely();
+        log.info('[Lyrics] manual lyrics applied.', { key, provider: entry.providerId, lines: entry.lines.length });
+        return true;
+    };
+
+    const rematchAuto = async (song) => {
+        if (!song) return;
+        const key = cacheKeyOf(song.title, song.artist);
+        statusSection.cache.delete(key);
+        statusSection.lastMatchKey = null;
+        const stageSong = statusSection.currentStageSong;
+        if (stageSong) await maybeMatch(stageSong);
+    };
+
+    const loadOffsets = async () => {
+        try {
+            const stored = await folium.storage.get(OFFSET_STORAGE_KEY);
+            if (stored && typeof stored === 'object') {
+                for (const [key, value] of Object.entries(stored)) {
+                    const offset = Number(value);
+                    if (Number.isFinite(offset)) offsets.set(key, clampOffset(offset));
+                }
+            }
+        } catch { /* no filesystem.data, or first run */ }
+        if (statusSection.currentStageSong) refreshLyricsSafely();
+    };
+    void loadOffsets();
 
     const pushEnabled = () => {
         try {
@@ -477,7 +590,7 @@ export default function activate(folium) {
         if (!song || song.source !== 'stage') return;
         const entry = applyCachedLyrics(song);
         if (entry) {
-            event.lines = entry.lines;
+            event.lines = shiftLyricLines(entry.lines, getOffsetSec(song));
         }
     }));
 
@@ -541,6 +654,43 @@ export default function activate(folium) {
             return 'status-failed';
         }
     };
+
+    const lyricsPanel = createLyricsPanel({
+        folium,
+        state: statusSection,
+        cacheKeyOf,
+        getOffsetSec,
+        setOffsetSec,
+        applyManual: applyManualLyrics,
+        rematchAuto,
+        log,
+    });
+    if (folium.registries.playerPanelTabs) {
+        const panelHandle = folium.registries.playerPanelTabs.register({
+            id: 'lyrics-tools',
+            label: { 'zh-CN': '歌词控制', en: 'Lyric controls' },
+            icon: 'sliders-horizontal',
+            order: 460,
+            mount: lyricsPanel.mount,
+        });
+        onDispose(() => panelHandle.unregister());
+    } else {
+        log.warn('[Panel] playerPanelTabs is not available on this host.');
+    }
+
+    onDispose(folium.registries.commands.register({
+        id: 'lyrics-panel',
+        label: { 'zh-CN': '系统媒体桥：歌词控制', en: 'SMTC Bridge: lyric controls' },
+        description: {
+            'zh-CN': '打开歌词控制：本曲延迟调整、手动搜索歌词并应用。',
+            en: 'Open lyric tools: per-track delay and manual lyric search.',
+        },
+        keywords: ['歌词', '延迟', '搜索', 'lyrics', 'delay', 'search'],
+        run: () => {
+            folium.ui.openPlayerPanel('lyrics-tools');
+            return 'opened';
+        },
+    }));
 
     onDispose(folium.registries.commands.register({
         id: 'status',
