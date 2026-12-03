@@ -36,4 +36,20 @@ module.exports = function activate(api) {
     });
     api.rpc.handle('set-enabled', (enabled) => bridge.setEnabled(enabled));
     api.rpc.handle('set-spectrum-options', (options) => bridge.setSpectrumOptions(options || {}));
+    api.rpc.handle('qishui-search', async (query) => {
+        try {
+            return await bridge.qishui.search(String(query || ''));
+        } catch (error) {
+            api.log.warn('[Qishui] search RPC failed', error);
+            return { ok: false, error: { code: 'failed', message: error?.message || String(error) } };
+        }
+    });
+    api.rpc.handle('qishui-lyrics', async (id) => {
+        try {
+            return await bridge.qishui.lyrics(String(id || ''));
+        } catch (error) {
+            api.log.warn('[Qishui] lyrics RPC failed', error);
+            return { ok: false, reason: 'failed', error: { code: 'failed', message: error?.message || String(error) } };
+        }
+    });
 };

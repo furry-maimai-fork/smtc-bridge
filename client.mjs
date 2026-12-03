@@ -15,6 +15,7 @@ const PROVIDER_LABELS = {
 const LYRIC_CACHE_LIMIT = 40;
 const SEARCH_TIMEOUT_MS = 8000;
 const MIN_SCORE = 70;
+const MIN_QISHUI_SCORE = 45;
 
 const clean = value => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '');
 
@@ -116,8 +117,8 @@ export default function activate(folium) {
                 type: 'select',
                 label: { 'zh-CN': '歌词来源', en: 'Lyrics source' },
                 description: {
-                    'zh-CN': '自动会依次尝试网易云、QQ、酷狗；QQ/酷狗搜索需要登录。',
-                    en: 'Auto tries NetEase, QQ and Kugou in order; QQ/Kugou search needs a signed-in account.',
+                    'zh-CN': '自动会依次尝试网易云、QQ、酷狗、汽水（匿名）；QQ/酷狗搜索需要登录。',
+                    en: 'Auto tries NetEase, QQ, Kugou and Qishui (anonymous) in order; QQ/Kugou search needs a signed-in account.',
                 },
                 defaultValue: 'auto',
                 options: [
@@ -125,6 +126,7 @@ export default function activate(folium) {
                     { value: 'netease', label: { 'zh-CN': '网易云音乐', en: 'NetEase Cloud Music' } },
                     { value: 'qq', label: { 'zh-CN': 'QQ 音乐', en: 'QQ Music' } },
                     { value: 'kugou', label: { 'zh-CN': '酷狗音乐', en: 'Kugou Music' } },
+                    { value: 'qishui', label: { 'zh-CN': '汽水音乐（匿名）', en: 'Qishui (anonymous)' } },
                 ],
             },
             {
@@ -185,28 +187,136 @@ export default function activate(folium) {
         } catch { /* older host without rpc? */ }
     };
 
+    const stringSimilarity = (left, right) => {
+        const a = normalize(left);
+        const b = normalize(right);
+        if (!a || !b) return 0;
+        if (a === b) return 1;
+        if (a.includes(b) || b.includes(a)) {
+            return Math.min(a.length, b.length) / Math.max(a.length, b.length);
+        }
+        const setA = new Set([...a]);
+        const setB = new Set([...b]);
+        let shared = 0;
+        for (const ch of setA) if (setB.has(ch)) shared += 1;
+        const union = setA.size + setB.size - shared;
+        return union > 0 ? shared / union : 0;
+    };
+
+    const artistSimilarity = (left, right) => {
+        const split = value => normalize(value)
+            .split(/\s*(?:\/|&|,|、|feat\.?|ft\.?|featuring|和)\s*/)
+            .filter(Boolean);
+        const a = split(left);
+        const b = split(right);
+        if (a.length === 0) return 1;
+        if (b.length === 0) return 0;
+        let best = 0;
+        for (const one of a) {
+            for (const other of b) {
+                best = Math.max(best, stringSimilarity(one, other));
+            }
+        }
+        return best;
+    };
+
+    const qishuiDurationMultiplier = (targetMs, candidateMs) => {
+        if (!targetMs || !candidateMs) return 0.9;
+        const diff = Math.abs(targetMs - candidateMs);
+        const normal = diff <= 1000 ? 1 : diff <= 3000 ? 0.95 : diff <= 5000 ? 0.75 : diff <= 10000 ? 0.35 : 0.1;
+        return Math.max(0.85, normal);
+    };
+
+    const scoreQishui = (candidate, title, artist, durationMs) => {
+        const targetTitle = normalize(title);
+        const candidateTitle = normalize(candidate.title);
+        if (!targetTitle || !candidateTitle) return { score: 0, accept: false };
+        const titleContained = targetTitle.includes(candidateTitle);
+        const rawTitle = stringSimilarity(targetTitle, candidateTitle);
+        const titleSim = titleContained ? Math.max(rawTitle, 0.85) : rawTitle;
+        const artistSim = artist ? artistSimilarity(artist, candidate.artist) : 1;
+        const titleMatched = titleSim >= 0.35;
+        const artistMatched = !artist || artistSim >= 0.5;
+        let identity = titleSim * 45 + artistSim * 25 + 30;
+        if (titleMatched && artistMatched) identity = Math.max(identity, 95);
+        if (!titleMatched || !artistMatched) identity = Math.min(identity, 74);
+        const score = Math.round(Math.min(100, Math.max(0, identity * qishuiDurationMultiplier(durationMs, candidate.durationMs))));
+        const accept = titleMatched && artistMatched && (titleContained || titleSim >= 0.5) && score >= MIN_QISHUI_SCORE;
+        return { score, accept };
+    };
+
+    const matchQishui = async (title, artist, durationMs) => {
+        const queries = [`${title} ${primaryArtist(artist)}`.trim(), title].filter((value, index, all) => value && all.indexOf(value) === index);
+        for (const query of queries) {
+            let result;
+            try {
+                result = await folium.rpc.call('qishui-search', query);
+            } catch (error) {
+                log.info('[Lyrics] qishui search failed.', error?.message || String(error));
+                continue;
+            }
+            if (!result?.ok || !Array.isArray(result.items) || result.items.length === 0) continue;
+            const candidates = result.items
+                .map(candidate => ({ ...candidate, ...scoreQishui(candidate, title, artist, durationMs) }))
+                .filter(candidate => candidate.accept)
+                .sort((left, right) => right.score - left.score)
+                .slice(0, 3);
+            for (const candidate of candidates) {
+                let lyric;
+                try {
+                    lyric = await folium.rpc.call('qishui-lyrics', candidate.id);
+                } catch (error) {
+                    log.info('[Lyrics] qishui lyric read failed.', error?.message || String(error));
+                    continue;
+                }
+                if (!lyric?.ok || !Array.isArray(lyric.lines) || lyric.lines.length === 0) continue;
+                log.info('[Lyrics] matched Qishui', {
+                    title: candidate.title,
+                    artist: candidate.artist,
+                    score: candidate.score,
+                    lines: lyric.lines.length,
+                    wordByWord: Boolean(lyric.wordByWord),
+                });
+                return {
+                    lines: lyric.lines,
+                    providerId: 'qishui',
+                    sourceTitle: candidate.title,
+                    sourceArtist: candidate.artist,
+                    isWordByWord: Boolean(lyric.wordByWord),
+                    at: Date.now(),
+                };
+            }
+        }
+        return null;
+    };
+
     const matchSong = async (song) => {
         if (!song?.title) return null;
-        if (!folium.omni || (folium.host?.folium?.minor ?? 0) < 7) {
-            log.warn('[Lyrics] folium.omni is not available on this host.');
-            return null;
-        }
+        const omniAvailable = Boolean(folium.omni) && (folium.host?.folium?.minor ?? 0) >= 7;
         const title = clean(song.title);
         const artist = clean(song.artist);
         const durationMs = Number(song.durationMs) || 0;
         const providerChoice = values.provider || 'auto';
 
         let providers;
-        try {
-            const available = folium.omni
-                .listProviders()
-                .filter(provider => provider.configured !== false && provider.supports?.search && provider.supports?.lyrics)
-                .map(provider => provider.providerId);
-            const wanted = providerChoice === 'auto' ? ['netease', 'qq', 'kugou'] : [providerChoice];
-            providers = wanted.filter(id => available.includes(id));
-        } catch (error) {
-            log.warn('[Lyrics] could not list Folia sources.', error);
-            return null;
+        if (providerChoice === 'qishui') {
+            providers = ['qishui'];
+        } else {
+            try {
+                const available = omniAvailable
+                    ? folium.omni
+                        .listProviders()
+                        .filter(provider => provider.configured !== false && provider.supports?.search && provider.supports?.lyrics)
+                        .map(provider => provider.providerId)
+                    : [];
+                const wanted = providerChoice === 'auto' ? ['netease', 'qq', 'kugou'] : [providerChoice];
+                providers = wanted.filter(id => available.includes(id));
+                if (providerChoice === 'auto') providers.push('qishui');
+            } catch (error) {
+                log.warn('[Lyrics] could not list Folia sources.', error);
+                if (providerChoice !== 'auto') return null;
+                providers = ['qishui'];
+            }
         }
         if (providers.length === 0) {
             log.warn('[Lyrics] no enabled Folia source can search lyrics.');
@@ -215,6 +325,12 @@ export default function activate(folium) {
 
         for (const providerId of providers) {
             try {
+                if (providerId === 'qishui') {
+                    const matched = await matchQishui(title, artist, durationMs);
+                    if (matched) return matched;
+                    continue;
+                }
+                if (!omniAvailable) continue;
                 const query = `${title} ${primaryArtist(artist)}`.trim();
                 const page = await withAbort(SEARCH_TIMEOUT_MS, signal => (
                     folium.omni.searchSongs(query, { providerId, limit: 6, signal })
