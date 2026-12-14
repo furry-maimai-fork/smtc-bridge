@@ -92,64 +92,79 @@ export default function activate(folium) {
 
     const section = folium.registries.settingsSections.register({
         id: 'bridge',
-        label: { 'zh-CN': '系统媒体桥', en: 'SMTC Bridge' },
+        label: { 'zh-CN': '系统媒体桥', 'zh-TW': '系統媒體橋', en: 'SMTC Bridge', in: 'Jembatan Media Sistem', vi: 'Cầu nối media hệ thống' },
         description: {
             'zh-CN': '读取 Windows / Linux / macOS 的系统媒体会话（SMTC / MPRIS / AppleScript），通过 Folia 的 Stage API 显示曲目、封面、进度和歌词。先在「连接与集成 → 舞台模式」开启 Stage API，再从首页进入舞台。',
+            'zh-TW': '讀取 Windows / Linux / macOS 的系統媒體會話（SMTC / MPRIS / AppleScript），通過 Folia 的 Stage API 顯示曲目、封面、進度和歌詞。先在「連線與整合 → 舞臺模式」開啟 Stage API，再從首頁進入舞臺。',
             en: 'Reads the Windows / Linux / macOS system media session (SMTC / MPRIS / AppleScript) and drives Folia’s Stage API. Turn on Stage mode (Stage API source) first, then open the Stage from home.',
-        },
+            in: 'Membaca sesi media sistem Windows / Linux / macOS (SMTC / MPRIS / AppleScript) lalu menggerakkan Stage API Folia. Nyalakan Stage (sumber Stage API) lebih dulu, lalu buka Stage dari beranda.',
+            vi: 'Đọc phiên media hệ thống Windows / Linux / macOS (SMTC / MPRIS / AppleScript) rồi điều khiển Stage API của Folia. Bật Stage (nguồn Stage API) trước, sau đó mở Stage từ trang chủ.',
+         },
         settings: [
             {
                 key: 'enabled',
                 type: 'boolean',
-                label: { 'zh-CN': '启用桥接', en: 'Enable bridge' },
-                description: { 'zh-CN': '关掉后不再向舞台推送任何内容。', en: 'Stops pushing to the Stage.' },
+                label: { 'zh-CN': '启用桥接', 'zh-TW': '啟用橋接', en: 'Enable bridge', in: 'Aktifkan jembatan', vi: 'Bật cầu nối' },
+                description: { 'zh-CN': '关掉后不再向舞台推送任何内容。', 'zh-TW': '關掉後不再向舞臺推送任何內容。', en: 'Stops pushing to the Stage.', in: 'Saat dimatikan, tidak ada lagi yang dikirim ke Stage.', vi: 'Khi tắt, không còn gì được đẩy lên Stage.' },
                 defaultValue: true,
             },
             {
                 key: 'matchLyrics',
                 type: 'boolean',
-                label: { 'zh-CN': '自动匹配歌词', en: 'Match lyrics automatically' },
+                label: { 'zh-CN': '自动匹配歌词', 'zh-TW': '自動匹配歌詞', en: 'Match lyrics automatically', in: 'Cocokkan lirik otomatis', vi: 'Tự khớp lời' },
                 description: {
                     'zh-CN': '用 Folia 已启用的在线音源按歌名/歌手搜索并取歌词；关掉后舞台上只有曲目和封面。',
+                    'zh-TW': '用 Folia 已啟用的線上音源按歌名/歌手搜尋並取歌詞；關掉後舞臺上只有曲目和封面。',
                     en: 'Search the host’s online sources by title/artist. Off leaves the Stage with the track and cover only.',
-                },
+                    in: 'Cari sumber online yang aktif di Folia menurut judul/artis. Jika mati, Stage hanya menampilkan lagu dan sampul.',
+                    vi: 'Tìm trên nguồn trực tuyến đang bật của Folia theo tên bài/ca sĩ. Khi tắt, Stage chỉ còn bài hát và ảnh bìa.',
+                 },
                 defaultValue: true,
             },
             {
                 key: 'provider',
                 type: 'select',
-                label: { 'zh-CN': '歌词来源', en: 'Lyrics source' },
+                label: { 'zh-CN': '歌词来源', 'zh-TW': '歌詞來源', en: 'Lyrics source', in: 'Sumber lirik', vi: 'Nguồn lời' },
                 description: {
                     'zh-CN': '自动会依次尝试网易云、QQ、酷狗、汽水；QQ/酷狗搜索需要登录。',
+                    'zh-TW': '自動會依次嘗試網易雲、QQ、酷狗、汽水；QQ/酷狗搜尋需要登入。',
                     en: 'Auto tries NetEase, QQ, Kugou and Qishui in order; QQ/Kugou search needs a signed-in account.',
-                },
+                    in: 'Otomatis mencoba NetEase, QQ, Kugou lalu Qishui; pencarian QQ/Kugou perlu akun masuk.',
+                    vi: 'Tự động thử NetEase, QQ, Kugou rồi Qishui; tìm trên QQ/Kugou cần đăng nhập.',
+                 },
                 defaultValue: 'auto',
                 options: [
-                    { value: 'auto', label: { 'zh-CN': '自动', en: 'Auto' } },
-                    { value: 'netease', label: { 'zh-CN': '网易云音乐', en: 'NetEase Cloud Music' } },
-                    { value: 'qq', label: { 'zh-CN': 'QQ 音乐', en: 'QQ Music' } },
-                    { value: 'kugou', label: { 'zh-CN': '酷狗音乐', en: 'Kugou Music' } },
-                    { value: 'qishui', label: { 'zh-CN': '汽水音乐', en: 'Qishui' } },
+                    { value: 'auto', label: { 'zh-CN': '自动', 'zh-TW': '自動', en: 'Auto', in: 'Otomatis', vi: 'Tự động' } },
+                    { value: 'netease', label: { 'zh-CN': '网易云音乐', 'zh-TW': '網易雲音樂', en: 'NetEase Cloud Music', in: 'NetEase Cloud Music', vi: 'NetEase Cloud Music' } },
+                    { value: 'qq', label: { 'zh-CN': 'QQ 音乐', 'zh-TW': 'QQ 音樂', en: 'QQ Music', in: 'QQ Music', vi: 'QQ Music' } },
+                    { value: 'kugou', label: { 'zh-CN': '酷狗音乐', 'zh-TW': '酷狗音樂', en: 'Kugou Music', in: 'Kugou Music', vi: 'Kugou Music' } },
+                    { value: 'qishui', label: { 'zh-CN': '汽水音乐', 'zh-TW': '汽水音樂', en: 'Qishui', in: 'Qishui Music', vi: 'Qishui Music' } },
                 ],
             },
             {
                 key: 'spectrumEnabled',
                 type: 'boolean',
-                label: { 'zh-CN': '系统音频频谱（占位）', en: 'System-audio spectrum (placeholder)' },
+                label: { 'zh-CN': '系统音频频谱（占位）', 'zh-TW': '系統音訊頻譜（佔位）', en: 'System-audio spectrum (placeholder)', in: 'Spektrum audio sistem (placeholder)', vi: 'Phổ âm thanh hệ thống (tạm)' },
                 description: {
                     'zh-CN': '采集系统音频并驱动内置样式的频谱需要上游 Folia 开放写入接口；现在只保存开关，等 API 开放后接入。',
+                    'zh-TW': '採集系統音訊並驅動內建樣式的頻譜需要上游 Folia 開放寫入介面；現在只儲存開關，等 API 開放後接入。',
                     en: 'Feeding built-in visualizers needs an upstream Folia write API. For now this only stores the switch.',
-                },
+                    in: 'Mengumpankan audio sistem ke visualizer bawaan butuh API tulis dari Folia. Untuk sekarang hanya menyimpan sakelar.',
+                    vi: 'Việc đưa âm thanh hệ thống vào visualizer tích hợp cần API ghi từ Folia. Hiện chỉ lưu công tắc.',
+                 },
                 defaultValue: false,
             },
             {
                 key: 'spectrumGain',
                 type: 'number',
-                label: { 'zh-CN': '频谱增益', en: 'Spectrum gain' },
+                label: { 'zh-CN': '频谱增益', 'zh-TW': '頻譜增益', en: 'Spectrum gain', in: 'Gain spektrum', vi: 'Khuếch đại phổ' },
                 description: {
                     'zh-CN': '将来采集系统音频时应用到频段/频谱的倍数（0.25–3）。',
+                    'zh-TW': '將來採集系統音訊時應用到頻段/頻譜的倍數（0.25–3）。',
                     en: 'Multiplier applied to captured system-audio bands/spectrum (0.25–3).',
-                },
+                    in: 'Pengali untuk pita/spektrum saat audio sistem ditangkap (0,25–3).',
+                    vi: 'Hệ số áp cho dải/phổ khi thu âm thanh hệ thống (0,25–3).',
+                 },
                 defaultValue: 1,
                 min: 0.25,
                 max: 3,
@@ -668,7 +683,7 @@ export default function activate(folium) {
     if (folium.registries.playerPanelTabs) {
         const panelHandle = folium.registries.playerPanelTabs.register({
             id: 'lyrics-tools',
-            label: { 'zh-CN': '歌词控制', en: 'Lyric controls' },
+            label: { 'zh-CN': '歌词控制', 'zh-TW': '歌詞控制', en: 'Lyric controls', in: 'Kontrol lirik', vi: 'Điều khiển lời' },
             icon: 'sliders-horizontal',
             order: 460,
             mount: lyricsPanel.mount,
@@ -680,11 +695,14 @@ export default function activate(folium) {
 
     onDispose(folium.registries.commands.register({
         id: 'lyrics-panel',
-        label: { 'zh-CN': '系统媒体桥：歌词控制', en: 'SMTC Bridge: lyric controls' },
+        label: { 'zh-CN': '系统媒体桥：歌词控制', 'zh-TW': '系統媒體橋：歌詞控制', en: 'SMTC Bridge: lyric controls', in: 'Jembatan Media Sistem: kontrol lirik', vi: 'Cầu nối media hệ thống: điều khiển lời' },
         description: {
             'zh-CN': '打开歌词控制：本曲延迟调整、手动搜索歌词并应用。',
+            'zh-TW': '開啟歌詞控制：本曲延遲調整、手動搜尋歌詞並應用。',
             en: 'Open lyric tools: per-track delay and manual lyric search.',
-        },
+            in: 'Buka kontrol lirik: atur delay lagu ini, cari lirik manual lalu terapkan.',
+            vi: 'Mở điều khiển lời: chỉnh độ trễ bài này, tìm lời thủ công rồi áp dụng.',
+         },
         keywords: ['歌词', '延迟', '搜索', 'lyrics', 'delay', 'search'],
         run: () => {
             folium.ui.openPlayerPanel('lyrics-tools');
@@ -694,14 +712,14 @@ export default function activate(folium) {
 
     onDispose(folium.registries.commands.register({
         id: 'status',
-        label: { 'zh-CN': '系统媒体桥：状态', en: 'SMTC Bridge: status' },
-        description: { 'zh-CN': '查看当前系统播放曲目、时钟质量与 Stage 连接。', en: 'Show the current system track, clock quality and Stage connection.' },
+        label: { 'zh-CN': '系统媒体桥：状态', 'zh-TW': '系統媒體橋：狀態', en: 'SMTC Bridge: status', in: 'Jembatan Media Sistem: status', vi: 'Cầu nối media hệ thống: trạng thái' },
+        description: { 'zh-CN': '查看当前系统播放曲目、时钟质量与 Stage 连接。', 'zh-TW': '檢視當前系統播放曲目、時鐘質量與 Stage 連線。', en: 'Show the current system track, clock quality and Stage connection.', in: 'Lihat lagu sistem saat ini, kualitas jam, dan koneksi Stage.', vi: 'Xem bài đang phát của hệ thống, chất lượng đồng hồ và kết nối Stage.' },
         run: () => showStatus(),
     }));
     onDispose(folium.registries.commands.register({
         id: 'resync',
-        label: { 'zh-CN': '系统媒体桥：重新推送', en: 'SMTC Bridge: resync' },
-        description: { 'zh-CN': '重新读 Stage 连接文件并推送当前曲目。', en: 'Re-read the Stage connection and push the current track again.' },
+        label: { 'zh-CN': '系统媒体桥：重新推送', 'zh-TW': '系統媒體橋：重新推送', en: 'SMTC Bridge: resync', in: 'Jembatan Media Sistem: kirim ulang', vi: 'Cầu nối media hệ thống: đẩy lại' },
+        description: { 'zh-CN': '重新读 Stage 连接文件并推送当前曲目。', 'zh-TW': '重新讀 Stage 連線檔案並推送當前曲目。', en: 'Re-read the Stage connection and push the current track again.', in: 'Baca ulang berkas koneksi Stage dan kirim lagu saat ini.', vi: 'Đọc lại tệp kết nối Stage và đẩy bài hiện tại.' },
         run: async () => {
             try {
                 const status = await folium.rpc.call('resync');
@@ -715,8 +733,8 @@ export default function activate(folium) {
     }));
     onDispose(folium.registries.commands.register({
         id: 'rematch',
-        label: { 'zh-CN': '系统媒体桥：重新匹配歌词', en: 'SMTC Bridge: rematch lyrics' },
-        description: { 'zh-CN': '清掉当前这首的歌词缓存，重新搜索。', en: 'Drop the cached lyrics for the current track and search again.' },
+        label: { 'zh-CN': '系统媒体桥：重新匹配歌词', 'zh-TW': '系統媒體橋：重新匹配歌詞', en: 'SMTC Bridge: rematch lyrics', in: 'Jembatan Media Sistem: cocokkan ulang lirik', vi: 'Cầu nối media hệ thống: khớp lại lời' },
+        description: { 'zh-CN': '清掉当前这首的歌词缓存，重新搜索。', 'zh-TW': '清掉當前這首的歌詞快取，重新搜尋。', en: 'Drop the cached lyrics for the current track and search again.', in: 'Hapus cache lirik lagu ini lalu cari ulang.', vi: 'Xoá bộ nhớ đệm lời của bài này rồi tìm lại.' },
         run: async () => {
             const song = statusSection.currentStageSong;
             if (!song) {
@@ -747,22 +765,22 @@ export default function activate(folium) {
 
     onDispose(folium.registries.commands.register({
         id: 'toggle',
-        label: { 'zh-CN': '系统媒体桥：播放 / 暂停系统播放器', en: 'SMTC Bridge: play/pause the system player' },
-        description: { 'zh-CN': '向系统播放器发 play/pause（不是 Folia 自己）。', en: 'Sends play/pause to the system player, not Folia.' },
+        label: { 'zh-CN': '系统媒体桥：播放 / 暂停系统播放器', 'zh-TW': '系統媒體橋：播放 / 暫停系統播放器', en: 'SMTC Bridge: play/pause the system player', in: 'Jembatan Media Sistem: putar/jeda pemutar sistem', vi: 'Cầu nối media hệ thống: phát/tạm dừng trình phát hệ thống' },
+        description: { 'zh-CN': '向系统播放器发 play/pause（不是 Folia 自己）。', 'zh-TW': '向系統播放器發 play/pause（不是 Folia 自己）。', en: 'Sends play/pause to the system player, not Folia.', in: 'Mengirim play/pause ke pemutar sistem, bukan Folia.', vi: 'Gửi play/pause tới trình phát hệ thống, không phải Folia.' },
         globalShortcut: true,
         run: () => control('toggle', '播放/暂停'),
     }));
     onDispose(folium.registries.commands.register({
         id: 'next',
-        label: { 'zh-CN': '系统媒体桥：下一首（系统播放器）', en: 'SMTC Bridge: next (system player)' },
-        description: { 'zh-CN': '向系统播放器发 skip next。', en: 'Sends skip-next to the system player.' },
+        label: { 'zh-CN': '系统媒体桥：下一首（系统播放器）', 'zh-TW': '系統媒體橋：下一首（系統播放器）', en: 'SMTC Bridge: next (system player)', in: 'Jembatan Media Sistem: berikutnya (pemutar sistem)', vi: 'Cầu nối media hệ thống: bài sau (trình phát hệ thống)' },
+        description: { 'zh-CN': '向系统播放器发 skip next。', 'zh-TW': '向系統播放器發 skip next。', en: 'Sends skip-next to the system player.', in: 'Mengirim skip-next ke pemutar sistem.', vi: 'Gửi chuyển bài sau tới trình phát hệ thống.' },
         globalShortcut: true,
         run: () => control('next', '下一首'),
     }));
     onDispose(folium.registries.commands.register({
         id: 'previous',
-        label: { 'zh-CN': '系统媒体桥：上一首（系统播放器）', en: 'SMTC Bridge: previous (system player)' },
-        description: { 'zh-CN': '向系统播放器发 skip previous。', en: 'Sends skip-previous to the system player.' },
+        label: { 'zh-CN': '系统媒体桥：上一首（系统播放器）', 'zh-TW': '系統媒體橋：上一首（系統播放器）', en: 'SMTC Bridge: previous (system player)', in: 'Jembatan Media Sistem: sebelumnya (pemutar sistem)', vi: 'Cầu nối media hệ thống: bài trước (trình phát hệ thống)' },
+        description: { 'zh-CN': '向系统播放器发 skip previous。', 'zh-TW': '向系統播放器發 skip previous。', en: 'Sends skip-previous to the system player.', in: 'Mengirim skip-previous ke pemutar sistem.', vi: 'Gửi chuyển bài trước tới trình phát hệ thống.' },
         globalShortcut: true,
         run: () => control('previous', '上一首'),
     }));
