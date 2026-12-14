@@ -14,6 +14,13 @@
 
 > Windows 需要 `powershell.exe` 5.1（PowerShell 7 投影不了 SMTC 的 WinRT 类型）。Linux 需要会话 D-Bus。macOS 首次读取会弹一次「自动化」权限，允许 Folia 控制 Spotify / Music 即可。
 
+## 读哪些文件
+
+只读、不写：
+
+- Folia 的 Stage 连接文件：Windows `%APPDATA%\Folia\stage\connection.json`；Linux `$XDG_RUNTIME_DIR/folia/stage.json` 或 `~/.config/Folia/stage/connection.json`；macOS `~/Library/Application Support/Folia/stage/connection.json`。可以用环境变量 `FOLIA_STAGE_CONNECTION_FILE` 指到别处。
+- 封面解码用的临时文件写在模组自己的缓存目录（`api.storage.paths.cache`），不再写系统临时目录，宿主清缓存时会一起清掉。
+
 ## 安装
 
 1. 关闭 Folia。
@@ -96,7 +103,7 @@ Folia 原生的 `LyricMatchWindow` 是宿主内部组件，而且会拒绝 stage
 
 ## 开发
 
-- `dev/test-bridge.cjs`：起一个假的 Stage API，直接跑主进程逻辑（需要一个系统媒体会话，例如用浏览器播放 `dev/probe` 里的页面）。
-- `dev/probe/index.html` / `index2.html`：测试用的 Media Session 页面（晴天 / 七里香），配 `track.mp3` 和 `cover.png`。
+- `.dev/test-bridge.cjs`：起一个假的 Stage API，直接跑主进程逻辑（需要一个系统媒体会话，例如用浏览器播放 `.dev/probe` 里的页面）。
+- `.dev/probe/index.html` / `index2.html`：测试用的 Media Session 页面（晴天 / 七里香），配 `track.mp3` 和 `cover.png`。
 - Linux 的 MPRIS 客户端在 `lib/dbus/`，从 Folia 的 `electron/hifi/mpris` 取来（AGPL-3.0），只保留会话总线连接和 MPRIS 需要的方法/信号部分。
 - 真机调试：把目录放进用户模组目录，启用后改文件会让信任失效，需要重新确认（或改完重新算 `mod-system.json` 里的 digest）。
