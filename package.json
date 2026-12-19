@@ -1,0 +1,13 @@
+{
+  "name": "smtc-bridge",
+  "private": true,
+  "version": "0.6.0",
+  "description": "PlayerCap hook-only Stage bridge and playback controls for Folia",
+  "scripts": {
+    "test": "node --test --test-isolation=none --test-force-exit .dev/*.test.cjs",
+    "test:unit": "node --test --test-isolation=none --test-force-exit .dev/*.test.cjs"
+  },
+  "devDependencies": {
+    "ws": "8.21.3"
+  }
+}

@@ -1,14 +1,14 @@
 'use strict';
 
-// index.cjs
-// Main entry of the SMTC Bridge mod: reads the Windows system media session and
-// drives Folia's Stage API with the current track and its clock.
+// Main entry of the PlayerCap hook bridge. It owns the bundled PlayerCap
+// process/client, the hook-derived clock and the Stage API pushes. No system
+// media session (SMTC/MPRIS/AppleScript) is read or controlled here.
 
 const { Bridge } = require('./lib/bridge.cjs');
 
 /** @param {import('../folia').FoliumMainApi} api */
 module.exports = function activate(api) {
-    api.log.info(`smtc-bridge ${api.manifest.version} loaded (folia ${api.host.folia ?? '?'}).`);
+    api.log.info(`smtc-bridge ${api.manifest.version} loaded (PlayerCap hook only, Folia ${api.host.folia ?? '?'}).`);
 
     const bridge = new Bridge({ api, dir: __dirname });
     bridge.start();
@@ -18,6 +18,7 @@ module.exports = function activate(api) {
     }
 
     api.rpc.handle('status', () => bridge.status());
+    api.rpc.handle('lyrics', () => bridge.lyricsPayload());
     api.rpc.handle('resync', async () => {
         try {
             return await bridge.resync();
@@ -26,30 +27,21 @@ module.exports = function activate(api) {
             return { ok: false, error: error?.message || String(error) };
         }
     });
-    api.rpc.handle('control', async (action) => {
+    api.rpc.handle('control', async (payload) => {
         try {
-            return await bridge.control(String(action || 'toggle'));
+            return await bridge.control(payload);
         } catch (error) {
-            api.log.error('[Bridge] control failed', error);
-            return { ok: false, error: error?.message || String(error) };
+            api.log.error('[Hook] control failed', error);
+            return { ok: false, reason: 'control-failed', detail: error?.message || String(error) };
+        }
+    });
+    api.rpc.handle('seek', async (positionMs) => {
+        try {
+            return await bridge.control({ action: 'seek', positionMs });
+        } catch (error) {
+            api.log.error('[Hook] seek failed', error);
+            return { ok: false, reason: 'control-failed', detail: error?.message || String(error) };
         }
     });
     api.rpc.handle('set-enabled', (enabled) => bridge.setEnabled(enabled));
-    api.rpc.handle('set-spectrum-options', (options) => bridge.setSpectrumOptions(options || {}));
-    api.rpc.handle('qishui-search', async (query) => {
-        try {
-            return await bridge.qishui.search(String(query || ''));
-        } catch (error) {
-            api.log.warn('[Qishui] search RPC failed', error);
-            return { ok: false, error: { code: 'failed', message: error?.message || String(error) } };
-        }
-    });
-    api.rpc.handle('qishui-lyrics', async (id) => {
-        try {
-            return await bridge.qishui.lyrics(String(id || ''));
-        } catch (error) {
-            api.log.warn('[Qishui] lyrics RPC failed', error);
-            return { ok: false, reason: 'failed', error: { code: 'failed', message: error?.message || String(error) } };
-        }
-    });
 };
