@@ -2,7 +2,7 @@
   "folium": 1,
   "id": "smtc-bridge",
   "name": "PlayerCap 歌词桥 PlayerCap Bridge",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "author": "furry-maimai-fork",
   "description": "内置 Metabox-Nexus-PlayerCap v4.0.11（.exe.gz 内置，启动校验 SHA-256 后解压）：曲目、封面、进度、逐字/翻译/音译歌词和时钟只从 PlayerCap hook 读取，推给 Folia Stage；读取路径不使用 SMTC、MPRIS、AppleScript 或在线歌词匹配。控制面板与悬浮控制条提供进度拖动、播放/暂停、上一首/下一首：汽水音乐走 inspector，网易云音乐、酷狗音乐和 Spotify 走各自已打开的本地调试 hook；QQ 音乐、Apple Music、全民 K 歌、酷我音乐没有可写 hook，仅控制回退到 Windows 系统媒体会话（不参与任何读取，播放器未注册会话或不支持 seek 时可能失败）；COOL Radio 只读。悬浮控制条注册为 stageLayers 的 app.overlay，自动覆盖宿主原播放条位置，样式同 Folia 胶囊，点击非控件区域直接进入舞台，无外部曲目或断开时恢复宿主原条。Windows 上自动把内置 PlayerCap 解压/暂存到 %TEMP%\\smtc-bridge\\PlayerCap 并仅监听 127.0.0.1:8765，已有服务则复用。PlayerCap 是第三方 MIT 组件，默认会检查更新并上报匿名统计与崩溃诊断，可能重启汽水等播放器及请求管理员权限，详见 README 与 playerCap/THIRD_PARTY_NOTICES.md。",
   "main": "index.cjs",
