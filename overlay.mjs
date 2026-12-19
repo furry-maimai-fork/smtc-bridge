@@ -50,7 +50,7 @@ const OVERLAY_CSS = `
         border: 1px solid rgba(255, 255, 255, .05); border-radius: 9999px;
         background: rgba(0, 0, 0, .4); color: var(--text-primary, #f7f7f8);
         -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .42); pointer-events: auto;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .42); pointer-events: auto; cursor: pointer;
         transition: background-color .3s, border-color .3s;
     }
     .hook-overlay-root[data-daylight="1"] .hook-overlay-capsule { background: rgba(255, 255, 255, .6); border-color: rgba(255, 255, 255, .2); }
@@ -442,6 +442,18 @@ export const createHookOverlay = ({ folium, log }) => {
         playButton.addEventListener('click', () => {
             const label = playing ? t('暂停', 'Pause') : t('播放', 'Play');
             void sendAction('toggle', label);
+        });
+        // Like Folia's own capsule, clicking its body enters the player/stage.
+        // Controls and the seek bar keep their own behavior and never navigate.
+        capsule.addEventListener('click', (event) => {
+            const target = event.target;
+            if (target && typeof target.closest === 'function'
+                && target.closest('button, input, .hook-overlay-progress')) return;
+            try {
+                folium.ui?.navigate?.('player');
+            } catch (error) {
+                log?.info?.('[Overlay] could not enter the player/stage.', error?.message || String(error));
+            }
         });
 
         range.addEventListener('pointerdown', (event) => {

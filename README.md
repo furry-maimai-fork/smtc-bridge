@@ -1,4 +1,4 @@
-# PlayerCap 歌词桥（smtc-bridge）0.7.0
+# PlayerCap 歌词桥（smtc-bridge）0.7.1
 
 仓库：<https://github.com/furry-maimai-fork/smtc-bridge>
 
@@ -6,13 +6,16 @@
 
 > 模组 id 与安装目录继续保留为 `smtc-bridge`，可以从旧版直接更新。**读取路径（曲目、封面、进度、歌词、时钟）仍然 100% 只走 PlayerCap hook**，不读取 SMTC / MPRIS / AppleScript，也不会在线匹配歌词。0.7.0 为没有可写 hook 的播放器增加了一个**只用于控制**的 Windows 系统媒体兜底；它不会用于读取。
 
-## 0.7.0 新增
+> **0.7.1**：在 0.7.x 多播放器控制与悬浮条基础上，新增点击胶囊非控件区域直接进入舞台；为满足模组市场 16 MB 解包体积上限，随包 PlayerCap 改为 `.exe.gz`（启动时解压到临时目录并校验 SHA-256），并修正更新 issue 的格式检查体积问题。
+
+## 0.7.x 新增
 
 - **悬浮控制条（播放页 `app.overlay` 图层）**：注册为 Folium `stageLayers` 的 `app.overlay` 条目，不是另一个系统进程。PlayerCap 有外部曲目时，自动把宿主原来的底部胶囊 `[data-ponder="player-bar"]` 占住/隐藏，在它的**同一底边、同一水平中心、同一展开宽度**上显示一条 Folia 风格的控制条：
   - 左侧 48px 圆形播放/暂停按钮，右侧两个 34px 圆形槽位按钮（上一首 / 下一首）；
   - 中间 14px 粗体曲名 + 与 Folia 相同的 `当前时间 / 进度条 / 总时长` 排布；
   - 同样的圆角玻璃胶囊、`backdrop-filter` 毛玻璃、阴影、暗/亮主题、轨道/填充/悬停滑块颜色与图标比例；
   - 进度拖动/点击、键盘方向键、松手跳转；操作结果用胶囊上方的小提示条反馈；
+  - 点击胶囊本体（曲名/空白处，不包含按钮、进度条等控件）会调用 `folium.ui.navigate('player')` **直接进入舞台/播放页**，与 Folia 原生胶囊的点击语义一致；
   - 无外部曲目、PlayerCap 断开、宿主播放条本身隐藏或不在播放页时自动撤下，**恢复宿主原来的播放条**，不会留下一个挡住 Folia 本地播放器的空壳；
   - 整个图层 `interactive: false`、容器 `pointer-events: none`，只有胶囊本身接收指针，不会挡住页面其它区域。
 - **多种播放器 hook 控制**：不再只有汽水音乐。
@@ -44,7 +47,7 @@ PlayerCap v4.0.11 自己的 `/ws`、`/control` 等接口是只读的；README �
 
 ## 内置 PlayerCap（直接内置，无需另装）
 
-- 随包 **`playerCap/Metabox-Nexus-PlayerCap.exe`**：官方 v4.0.11 Windows x64 release，SHA-256 `DAA6BBA7C8670E88BF84F84D797B0BB3C9E7CF831D4A0B1DDAE86A28F147931E`；MIT，许可见 `playerCap/LICENSE`，说明见 `playerCap/README.md`、`playerCap/CONFIG.README.md`、`playerCap/THIRD_PARTY_NOTICES.md`。
+- 随包 **`playerCap/Metabox-Nexus-PlayerCap.exe.gz`**：官方 v4.0.11 Windows x64 release 的无损 gzip 副本（为满足模组市场 16 MB 解包上限；启动时解压到临时目录并校验解压后 SHA-256 `DAA6BBA7C8670E88BF84F84D797B0BB3C9E7CF831D4A0B1DDAE86A28F147931E`，不匹配不会执行）。MIT，许可见 `playerCap/LICENSE`，说明见 `playerCap/README.md`、`playerCap/CONFIG.README.md`、`playerCap/THIRD_PARTY_NOTICES.md`。
 - Windows 上模组启动时自动暂存到 `%TEMP%\smtc-bridge\PlayerCap`，以 `-addr 127.0.0.1:8765` 启动，只监听回环。已有可连接服务就复用；默认端口已有同名进程在启动中则等待它，不抢跑第二个；非默认端口/外部地址不会误判。只有由本模组启动的子进程会在停止时用 `taskkill /T /F` 结束。
 - 非 Windows 不启动内置程序。环境变量：
   - `FOLIA_PLAYERCAP_AUTOSTART=0`：不自动启动内置服务（仍可连接已有实例）。
@@ -111,7 +114,7 @@ client.mjs → lyrics.transform → 舞台歌词
 ## 安装
 
 1. Folia 桌面版 0.8.0+；在「设置 → 模组」打开模组系统和社区模组。
-2. 在 [GitHub Releases](https://github.com/furry-maimai-fork/smtc-bridge/releases) 下载 `smtc-bridge-0.7.0.zip`，拖进模组页安装；或解压整个目录到 `%APPDATA%\Folia\mods\smtc-bridge`。
+2. 在 [GitHub Releases](https://github.com/furry-maimai-fork/smtc-bridge/releases) 下载 `smtc-bridge-0.7.1.zip`，拖进模组页安装；或解压整个目录到 `%APPDATA%\Folia\mods\smtc-bridge`。
 3. 启用并确认安全提示（0.7.0 新增 `stageLayers` 权限：在播放页叠加控制条）。PlayerCap 首次启动有约 10 秒隐私提示倒计时。
 4. 在「设置 → 连接与集成 → 舞台模式」选择 **Stage API** 并打开；从首页进入舞台/播放页。
 5. 在 PlayerCap 支持的播放器里播放音乐，播放页底部原播放条位置会出现 Folia 风格的悬浮控制条。播放器面板「播放控制」页也可操作。
@@ -162,7 +165,7 @@ npm test
 | `lib/hookTransport.cjs` | 可写 hook 注册表与多播放器路由/能力表 |
 | `lib/systemTransport.cjs` / `lib/systemControl.ps1` | 仅控制的 Windows 系统媒体兜底 |
 | `lib/stage.cjs` | Stage API 连接文件与 HTTP 客户端 |
-| `playerCap/` | 内置官方 PlayerCap v4.0.11 exe、许可、上游说明 |
+| `playerCap/` | 内置官方 PlayerCap v4.0.11 的 `.exe.gz`、许可、上游说明 |
 
 ## 许可
 

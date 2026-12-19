@@ -6,15 +6,19 @@ This mod bundles the unmodified official Windows x64 release of
 - Upstream: <https://github.com/VTB-LINK/Metabox-Nexus-PlayerCap>
 - Release: <https://github.com/VTB-LINK/Metabox-Nexus-PlayerCap/releases/tag/v4.0.11>
 - License: MIT (see `LICENSE` in this folder; Copyright (c) 2026 VTB-LINK)
-- Executable: `Metabox-Nexus-PlayerCap.exe`
-- SHA-256: `DAA6BBA7C8670E88BF84F84D797B0BB3C9E7CF831D4A0B1DDAE86A28F147931E`
+- Bundled archive: `Metabox-Nexus-PlayerCap.exe.gz` (gzip-compressed for the
+  marketplace's 16 MB unpacked-mod limit; SHA-256 of the `.gz` file is
+  `5ED932667DB01C24940540DB1AF8E79374B6E48B2B5B226A79F94FF83B2FEA69`)
+- Executable after inflation: `Metabox-Nexus-PlayerCap.exe`
+- SHA-256 of the inflated executable: `DAA6BBA7C8670E88BF84F84D797B0BB3C9E7CF831D4A0B1DDAE86A28F147931E`
 - Upstream documentation included: `README.md`, `CONFIG.README.md`; the
   upstream default `config.yml` is included as the bundled distribution ships it.
 
 ## How smtc-bridge uses it
 
-When the mod starts on Windows, `lib/playerCapRunner.cjs` copies these files to
-`%TEMP%\smtc-bridge\PlayerCap` and launches the executable with
+When the mod starts on Windows, `lib/playerCapRunner.cjs` copies the support
+files to `%TEMP%\smtc-bridge\PlayerCap`, inflates the gzip archive there after
+checking the pinned SHA-256 of the inflated bytes, and launches the executable with
 `-addr 127.0.0.1:8765`. The command-line address overrides the upstream
 `config.yml` default of `0.0.0.0:8765`, so the managed service listens on
 loopback only. An already listening PlayerCap service, or a still-starting
@@ -65,7 +69,7 @@ and data-handling details.
 
 ## Included files
 
-- `Metabox-Nexus-PlayerCap.exe` — official v4.0.11 Windows x64 release
+- `Metabox-Nexus-PlayerCap.exe.gz` — gzip-compressed official v4.0.11 Windows x64 release
 - `LICENSE` — upstream MIT license
 - `README.md`, `CONFIG.README.md` — upstream Chinese documentation
 - `config.yml` — upstream default configuration (overridden by `-addr` at launch)
