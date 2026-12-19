@@ -183,7 +183,7 @@ const originalBarAncestorsVisible = (bar) => {
     return true;
 };
 
-export const createHookOverlay = ({ folium, log }) => {
+export const createHookOverlay = ({ folium, log, onEnterStage = null }) => {
     const mount = (container, ctx) => {
         const locale = ctx.locale || 'zh-CN';
         const zh = locale.toLowerCase().startsWith('zh');
@@ -450,7 +450,8 @@ export const createHookOverlay = ({ folium, log }) => {
             if (target && typeof target.closest === 'function'
                 && target.closest('button, input, .hook-overlay-progress')) return;
             try {
-                folium.ui?.navigate?.('player');
+                if (typeof onEnterStage === 'function') onEnterStage();
+                else folium.ui?.navigate?.('player');
             } catch (error) {
                 log?.info?.('[Overlay] could not enter the player/stage.', error?.message || String(error));
             }

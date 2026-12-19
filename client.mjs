@@ -7,6 +7,7 @@
 
 import { createHookPanel } from './panel.mjs';
 import { createHookOverlay } from './overlay.mjs';
+import { createStageEntryNavigator } from './stageNavigation.mjs';
 
 const OFFSET_STORAGE_KEY = 'lyricOffsets';
 const OFFSET_MIN = -3;
@@ -354,7 +355,9 @@ export default function activate(folium) {
     }
 
     if (folium.registries.stageLayers) {
-        const overlay = createHookOverlay({ folium, log });
+        const stageEntry = createStageEntryNavigator({ folium, log });
+        onDispose(() => stageEntry.dispose());
+        const overlay = createHookOverlay({ folium, log, onEnterStage: stageEntry.enter });
         const overlayHandle = folium.registries.stageLayers.register({
             id: 'hook-player-bar',
             slot: 'app.overlay',

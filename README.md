@@ -1,4 +1,4 @@
-# PlayerCap 歌词桥（smtc-bridge）0.7.1
+# PlayerCap 歌词桥（smtc-bridge）0.7.2
 
 仓库：<https://github.com/furry-maimai-fork/smtc-bridge>
 
@@ -6,7 +6,7 @@
 
 > 模组 id 与安装目录继续保留为 `smtc-bridge`，可以从旧版直接更新。**读取路径（曲目、封面、进度、歌词、时钟）仍然 100% 只走 PlayerCap hook**，不读取 SMTC / MPRIS / AppleScript，也不会在线匹配歌词。0.7.0 为没有可写 hook 的播放器增加了一个**只用于控制**的 Windows 系统媒体兜底；它不会用于读取。
 
-> **0.7.1**：在 0.7.x 多播放器控制与悬浮条基础上，新增点击胶囊非控件区域直接进入舞台；为满足模组市场 16 MB 解包体积上限，随包 PlayerCap 改为 `.exe.gz`（启动时解压到临时目录并校验 SHA-256），并修正更新 issue 的格式检查体积问题。
+> **0.7.2**：修正点击悬浮控制条进入的页面——先回首页点击宿主真正的 Stage 入口 `[data-stage-active]`，由宿主切到 Stage 播放上下文再进入舞台，不再落到普通 Folia 歌词可视化；点击后歌词/时钟跟随外部播放器。0.7.1 已改为 `.exe.gz` 以符合市场 16 MB 解包体积上限。
 
 ## 0.7.x 新增
 
@@ -15,7 +15,7 @@
   - 中间 14px 粗体曲名 + 与 Folia 相同的 `当前时间 / 进度条 / 总时长` 排布；
   - 同样的圆角玻璃胶囊、`backdrop-filter` 毛玻璃、阴影、暗/亮主题、轨道/填充/悬停滑块颜色与图标比例；
   - 进度拖动/点击、键盘方向键、松手跳转；操作结果用胶囊上方的小提示条反馈；
-  - 点击胶囊本体（曲名/空白处，不包含按钮、进度条等控件）会调用 `folium.ui.navigate('player')` **直接进入舞台/播放页**，与 Folia 原生胶囊的点击语义一致；
+  - 点击胶囊本体（曲名/空白处，不包含按钮、进度条等控件）会走 `stageNavigation.mjs`：先 `folium.ui.navigate('home')`，等首页渲染后点击宿主真正的 Stage 入口 `[data-stage-active]`，由宿主的 `openStagePlayer` 切换到 **Stage 播放上下文**再进入播放页。这样进入的是跟随外部播放器进度移动的舞台歌词，而不是普通 Folia 本地歌词可视化。找不到 Stage 入口时会退回 `navigate('player')` 并提示检查「舞台模式」是否开启、来源是否选了 Stage API；
   - 无外部曲目、PlayerCap 断开、宿主播放条本身隐藏或不在播放页时自动撤下，**恢复宿主原来的播放条**，不会留下一个挡住 Folia 本地播放器的空壳；
   - 整个图层 `interactive: false`、容器 `pointer-events: none`，只有胶囊本身接收指针，不会挡住页面其它区域。
 - **多种播放器 hook 控制**：不再只有汽水音乐。
@@ -114,7 +114,7 @@ client.mjs → lyrics.transform → 舞台歌词
 ## 安装
 
 1. Folia 桌面版 0.8.0+；在「设置 → 模组」打开模组系统和社区模组。
-2. 在 [GitHub Releases](https://github.com/furry-maimai-fork/smtc-bridge/releases) 下载 `smtc-bridge-0.7.1.zip`，拖进模组页安装；或解压整个目录到 `%APPDATA%\Folia\mods\smtc-bridge`。
+2. 在 [GitHub Releases](https://github.com/furry-maimai-fork/smtc-bridge/releases) 下载 `smtc-bridge-0.7.2.zip`，拖进模组页安装；或解压整个目录到 `%APPDATA%\Folia\mods\smtc-bridge`。
 3. 启用并确认安全提示（0.7.0 新增 `stageLayers` 权限：在播放页叠加控制条）。PlayerCap 首次启动有约 10 秒隐私提示倒计时。
 4. 在「设置 → 连接与集成 → 舞台模式」选择 **Stage API** 并打开；从首页进入舞台/播放页。
 5. 在 PlayerCap 支持的播放器里播放音乐，播放页底部原播放条位置会出现 Folia 风格的悬浮控制条。播放器面板「播放控制」页也可操作。
@@ -145,6 +145,7 @@ npm test
 - 系统兜底：模拟 `powershell.exe` 输出，验证参数转发、超时/无会话/seek 不支持原因，以及只对四个兜底播放器生效；
 - 主进程端到端：假 PlayerCap WS + 假 Stage API，验证 Stage 曲目/封面/时钟、hook 歌词 RPC、汽水先歌词后曲目、只读 COOL Radio 拒绝、断开清空；
 - client：假 Folium API 验证 hook-only `lyrics.transform`、无 hook 清空、每曲延迟不累积、命令映射、stageLayers 注册；
+- 舞台进入：假首页与 Stage 入口元素验证先导航首页、再点击 `[data-stage-active]` 让宿主切换 Stage 上下文，隐藏/缺失入口时安全回退并提示；
 - 悬浮条：独立 Playwright Chromium 夹具，验证覆盖同底边/同中心/同宽、隐藏宿主原条、按钮/进度/暂停后图标、只读禁用、断开恢复原条，控制台零错误；
 - 还实机验证了内置 PlayerCap exe 暂存启动（127.0.0.1 回环）与真实网易云音乐 3.1.x 的暂停/继续/进度跳转。
 
@@ -164,6 +165,7 @@ npm test
 | `lib/cdpPageTransport.cjs` | 网易云 / 酷狗 / Spotify 页面级 hook 控制 |
 | `lib/hookTransport.cjs` | 可写 hook 注册表与多播放器路由/能力表 |
 | `lib/systemTransport.cjs` / `lib/systemControl.ps1` | 仅控制的 Windows 系统媒体兜底 |
+| `stageNavigation.mjs` | 点击悬浮条时通过宿主真实 Stage 入口进入舞台 |
 | `lib/stage.cjs` | Stage API 连接文件与 HTTP 客户端 |
 | `playerCap/` | 内置官方 PlayerCap v4.0.11 的 `.exe.gz`、许可、上游说明 |
 
