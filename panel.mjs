@@ -1,8 +1,8 @@
 // panel.mjs
 // Player-panel tab for the hook-only bridge: live PlayerCap track and clock,
 // seekable progress, previous/play-pause/next controls and per-song lyric delay.
-// Controls are enabled only for players PlayerCap can write to through a hook
-// (currently SodaMusic's inspector); other players stay visibly read-only.
+// Controls are enabled for players that expose a write-capable PlayerCap hook;
+// players without one stay visibly read-only.
 
 const OFFSET_STEP = 0.1;
 const OFFSET_MIN = -3;
@@ -282,26 +282,54 @@ export const createHookPanel = ({
         const failureText = (reason) => {
             const zhMap = {
                 'no-track': '当前没有外部歌曲',
-                'read-only-player': '当前播放器只读，控制仅支持汽水音乐',
-                'unsupported-player': '当前播放器只读，控制仅支持汽水音乐',
+                'read-only-player': '当前播放器未开放可写 hook，控制不可用',
+                'unsupported-player': '当前播放器未开放可写 hook，控制不可用',
                 'no-inspector-target': '未找到汽水音乐控制通道，请先用 PlayerCap 连接汽水音乐',
                 'no-port': '汽水音乐控制通道尚未就绪',
                 'no-main-window': '未找到汽水音乐主窗口',
+                'cdp-unavailable': '未找到该播放器的调试控制通道，请确认 PlayerCap 已成功接入',
+                'cdp-target-not-found': '未找到播放器页面，请稍后重试',
+                'control-timeout': '播放器控制超时',
+                'control-bar-not-found': '播放器界面尚未就绪',
+                'seek-bar-not-found': '播放器进度条尚未就绪',
+                'seek-bar-unavailable': '播放器现在不能跳转进度',
+                'control-not-found': '未找到该播放器的控制入口，版本可能尚未适配',
+                'control-disabled': '播放器当前禁用了该控制',
+                'bridge-unavailable': '播放器原生桥接尚未就绪',
+                'no-session': 'Windows 没有找到该播放器的系统媒体会话；请确认播放器正在播放',
+                'not-supported': '该播放器没有接受此系统媒体控制',
+                'seek-not-supported': '该播放器不支持系统级进度跳转，请使用它自带的进度条',
+                'unsupported-platform': '当前平台不支持该控制回退',
+                error: '系统媒体控制调用失败',
                 'invalid-position': '进度无效',
                 timeout: '控制超时',
-                'control-failed': '汽水音乐没有接受本次控制',
+                'control-failed': '播放器没有接受本次控制',
                 'unknown-action': '不支持的控制',
             };
             const enMap = {
                 'no-track': 'No external track is playing',
-                'read-only-player': 'This player is read-only; controls work with SodaMusic only',
-                'unsupported-player': 'This player is read-only; controls work with SodaMusic only',
+                'read-only-player': 'This player exposes no write-capable hook',
+                'unsupported-player': 'This player exposes no write-capable hook',
                 'no-inspector-target': 'SodaMusic control channel not found; connect SodaMusic with PlayerCap first',
                 'no-port': 'The SodaMusic control channel is not ready yet',
                 'no-main-window': 'The SodaMusic main window was not found',
+                'cdp-unavailable': 'Player debug control channel not found; make sure PlayerCap is connected',
+                'cdp-target-not-found': 'Player page not found; try again in a moment',
+                'control-timeout': 'Player control timed out',
+                'control-bar-not-found': 'The player UI is not ready yet',
+                'seek-bar-not-found': 'The player progress bar is not ready yet',
+                'seek-bar-unavailable': 'This player cannot seek right now',
+                'control-not-found': 'No control entry found for this player version',
+                'control-disabled': 'The player has disabled this control',
+                'bridge-unavailable': 'The player native bridge is not ready',
+                'no-session': 'Windows found no system media session for this player; make sure it is playing',
+                'not-supported': 'The player did not accept this system media command',
+                'seek-not-supported': 'This player does not support system-level seeking; use its own progress bar',
+                'unsupported-platform': 'This control fallback is unavailable on this platform',
+                error: 'System media control failed',
                 'invalid-position': 'Invalid position',
                 timeout: 'Control timed out',
-                'control-failed': 'SodaMusic did not accept the command',
+                'control-failed': 'The player did not accept the command',
                 'unknown-action': 'Unsupported control',
             };
             const text = (zh ? zhMap : enMap)[reason] || reason || t('未知错误', 'Unknown error');
@@ -428,9 +456,10 @@ export const createHookPanel = ({
             } else if (!track) {
                 hint.textContent = t('在 PlayerCap 支持的播放器中播放歌曲后，这里会出现进度与控制。', 'Play a song in a PlayerCap-supported player to see the clock and controls here.');
             } else if (!supported) {
-                hint.textContent = t('当前播放器是只读 hook：拖动进度与切歌仅支持汽水音乐。', 'This player is a read-only hook: seek and skip work with SodaMusic only.');
+                hint.textContent = t('当前播放器未开放可写 hook：仍可跟随歌词，但控制按钮不可用。', 'This player exposes no write-capable hook: lyrics still follow, but controls are unavailable.');
             } else {
-                hint.textContent = t('进度、播放/暂停与切歌走汽水音乐 hook。', 'Seek, play/pause and skip use the SodaMusic hook.');
+                const backend = status?.control?.label || 'PlayerCap hook';
+                hint.textContent = t(`进度、播放/暂停与切歌走 ${backend}。`, `Seek, play/pause and skip use ${backend}.`);
             }
 
             let shownMs = Math.max(0, Number(media.positionMs) || 0);

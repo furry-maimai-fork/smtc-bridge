@@ -19,6 +19,7 @@ test('client enforces hook-only lyrics, applies saved delay and exposes playback
     const rpcCalls = [];
     const toasts = [];
     let panelDefinition = null;
+    let stageLayerDefinition = null;
     let refreshCount = 0;
     let openedPanel = null;
     const offsets = { '晴天|周杰伦': 0.5 };
@@ -50,6 +51,9 @@ test('client enforces hook-only lyrics, applies saved delay and exposes playback
             },
             playerPanelTabs: {
                 register(definition) { panelDefinition = definition; return { unregister() { panelDefinition = null; } }; },
+            },
+            stageLayers: {
+                register(definition) { stageLayerDefinition = definition; return { unregister() { stageLayerDefinition = null; } }; },
             },
             commands: {
                 register(definition) { commands.set(definition.id, definition); return { unregister() { commands.delete(definition.id); } }; },
@@ -99,6 +103,11 @@ test('client enforces hook-only lyrics, applies saved delay and exposes playback
     assert.equal(commands.has('resync'), true);
     assert.ok(panelDefinition, 'player panel tab must be registered');
     assert.equal(panelDefinition.id, 'hook-controls');
+    assert.ok(stageLayerDefinition, 'app.overlay player-bar layer must be registered');
+    assert.equal(stageLayerDefinition.id, 'hook-player-bar');
+    assert.equal(stageLayerDefinition.slot, 'app.overlay');
+    assert.equal(stageLayerDefinition.interactive, false);
+    assert.equal(typeof stageLayerDefinition.mount, 'function');
     assert.equal(commands.get('controls-panel').run(), 'opened');
     assert.equal(openedPanel, 'hook-controls');
 

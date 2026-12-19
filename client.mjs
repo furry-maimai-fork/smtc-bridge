@@ -6,6 +6,7 @@
 // player-panel controls and commands.
 
 import { createHookPanel } from './panel.mjs';
+import { createHookOverlay } from './overlay.mjs';
 
 const OFFSET_STORAGE_KEY = 'lyricOffsets';
 const OFFSET_MIN = -3;
@@ -54,11 +55,11 @@ export default function activate(folium) {
             vi: 'Cầu nối hook PlayerCap',
         },
         description: {
-            'zh-CN': '内置 Metabox-Nexus-PlayerCap v4.0.11，只通过它的 hook 取得曲目、封面、进度与逐字/翻译/音译歌词，再推给 Folia 的 Stage API；不使用 SMTC、MPRIS、AppleScript 或在线歌词匹配。先在「连接与集成 → 舞台模式」选择 Stage API，再从首页进入舞台。',
-            'zh-TW': '內建 Metabox-Nexus-PlayerCap v4.0.11，只透過它的 hook 取得曲目、封面、進度與逐字/翻譯/音譯歌詞，再推給 Folia 的 Stage API；不使用 SMTC、MPRIS、AppleScript 或在線歌詞匹配。先在「連線與整合 → 舞臺模式」選擇 Stage API，再從首頁進入舞臺。',
-            en: 'Bundles Metabox-Nexus-PlayerCap v4.0.11 and uses only its hook for the track, cover, clock and timed lyrics, pushing them to Folia’s Stage API. No SMTC, MPRIS, AppleScript or online lyric matching is used. Select the Stage API source in Stage mode first, then open the Stage from home.',
-            in: 'Menyertakan Metabox-Nexus-PlayerCap v4.0.11 dan hanya memakai hook-nya untuk lagu, sampul, jam, dan lirik bertiming, lalu mengirimnya ke Stage API Folia. Tidak memakai SMTC, MPRIS, AppleScript, atau pencarian lirik online. Pilih sumber Stage API lebih dulu, lalu buka Stage dari beranda.',
-            vi: 'Tích hợp sẵn Metabox-Nexus-PlayerCap v4.0.11 và chỉ dùng hook của nó cho bài hát, ảnh bìa, đồng hồ và lời có thời gian, rồi đẩy tới Stage API của Folia. Không dùng SMTC, MPRIS, AppleScript hay tìm lời trực tuyến. Hãy chọn nguồn Stage API trước, sau đó mở Stage từ trang chủ.',
+            'zh-CN': '内置 Metabox-Nexus-PlayerCap v4.0.11：曲目、封面、进度、时钟与逐字/翻译/音译歌词只从 PlayerCap hook 读取并推给 Folia 的 Stage API，读取不使用 SMTC、MPRIS、AppleScript 或在线歌词匹配。对没有可写 hook 的播放器，控制可能回退到仅用于写入的 Windows 系统媒体会话。悬浮控制条会覆盖宿主原播放条位置。先选 Stage API 舞台模式再从首页进入舞台。',
+            'zh-TW': '內建 Metabox-Nexus-PlayerCap v4.0.11：曲目、封面、進度、時鐘與逐字/翻譯/音譯歌詞只從 PlayerCap hook 讀取並推給 Folia 的 Stage API，讀取不使用 SMTC、MPRIS、AppleScript 或在線歌詞匹配。對沒有可寫 hook 的播放器，控制可能回退到僅用於寫入的 Windows 系統媒體會話。懸浮控制條會覆蓋宿主原播放條位置。先選 Stage API 舞臺模式再從首頁進入舞臺。',
+            en: 'Bundles Metabox-Nexus-PlayerCap v4.0.11. Tracks, covers, positions, clocks and timed lyrics are read only from PlayerCap hooks and pushed to Folia’s Stage API; reads never use SMTC, MPRIS, AppleScript or online lyric matching. For players without a write-capable hook, controls may fall back to a write-only Windows system media session. The floating bar covers the host player bar. Select the Stage API source first, then open the Stage from home.',
+            in: 'Menyertakan Metabox-Nexus-PlayerCap v4.0.11. Lagu, sampul, posisi, jam, dan lirik bertiming hanya dibaca dari hook PlayerCap lalu dikirim ke Stage API Folia; pembacaan tidak memakai SMTC, MPRIS, AppleScript, atau pencarian lirik online. Untuk pemutar tanpa hook tulis, kontrol dapat memakai sesi media sistem Windows khusus tulis sebagai cadangan. Bilah melayang menutupi bilah pemutar host. Pilih sumber Stage API lebih dulu, lalu buka Stage dari beranda.',
+            vi: 'Tích hợp sẵn Metabox-Nexus-PlayerCap v4.0.11. Bài hát, ảnh bìa, vị trí, đồng hồ và lời có thời gian chỉ được đọc từ hook PlayerCap rồi đẩy tới Stage API của Folia; không dùng SMTC, MPRIS, AppleScript hay tìm lời trực tuyến để đọc. Với trình phát không có hook ghi, điều khiển có thể dùng phiên media hệ thống Windows chỉ để ghi. Thanh nổi che thanh phát của ứng dụng chủ. Hãy chọn nguồn Stage API trước, rồi mở Stage từ trang chủ.',
         },
         settings: [
             {
@@ -269,14 +270,28 @@ export default function activate(folium) {
 
     const controlFailureText = (reason) => ({
         'no-track': '当前没有外部歌曲',
-        'read-only-player': '当前播放器只支持读取歌词，控制仅支持汽水音乐',
-        'unsupported-player': '当前播放器只支持读取歌词，控制仅支持汽水音乐',
+        'read-only-player': '当前播放器未开放可写 hook，控制不可用',
+        'unsupported-player': '当前播放器未开放可写 hook，控制不可用',
         'no-inspector-target': '未找到汽水音乐控制通道，请先用 PlayerCap 连接汽水音乐',
         'no-port': '汽水音乐控制通道尚未就绪',
         'no-main-window': '未找到汽水音乐主窗口',
+        'cdp-unavailable': '未找到播放器的调试控制通道，请确认 PlayerCap 已成功接入',
+        'cdp-target-not-found': '未找到播放器页面，请稍后重试',
+        'control-timeout': '播放器控制超时',
+        'control-bar-not-found': '播放器界面尚未就绪',
+        'seek-bar-not-found': '播放器进度条尚未就绪',
+        'seek-bar-unavailable': '播放器现在不能跳转进度',
+        'control-not-found': '未找到该播放器的控制入口，版本可能尚未适配',
+        'control-disabled': '播放器当前禁用了该控制',
+        'bridge-unavailable': '播放器原生桥接尚未就绪',
+        'no-session': 'Windows 没有找到该播放器的系统媒体会话；请确认播放器正在播放',
+        'not-supported': '该播放器没有接受此系统媒体控制',
+        'seek-not-supported': '该播放器不支持系统级进度跳转，请使用它自带的进度条',
+        'unsupported-platform': '当前平台不支持该控制回退',
+        error: '系统媒体控制调用失败',
         'invalid-position': '进度无效',
         timeout: '控制超时',
-        'control-failed': '汽水音乐没有接受本次控制',
+        'control-failed': '播放器没有接受本次控制',
         'unknown-action': '不支持的控制',
     }[reason] || reason || '未知错误');
 
@@ -336,6 +351,20 @@ export default function activate(folium) {
         onDispose(() => panelHandle.unregister());
     } else {
         log.warn('[Panel] playerPanelTabs is not available on this host.');
+    }
+
+    if (folium.registries.stageLayers) {
+        const overlay = createHookOverlay({ folium, log });
+        const overlayHandle = folium.registries.stageLayers.register({
+            id: 'hook-player-bar',
+            slot: 'app.overlay',
+            order: 50,
+            interactive: false,
+            mount: overlay.mount,
+        });
+        onDispose(() => overlayHandle.unregister());
+    } else {
+        log.warn('[Overlay] stageLayers is not available on this host.');
     }
 
     const commandLabel = (zh, zhTw, en) => ({
@@ -418,11 +447,11 @@ export default function activate(folium) {
         id: 'toggle',
         label: commandLabel('PlayerCap：播放 / 暂停外部播放器', 'PlayerCap：播放 / 暫停外部播放器', 'PlayerCap: play/pause the external player'),
         description: {
-            'zh-CN': '通过 PlayerCap hook 控制外部播放器（目前仅汽水音乐可写）。',
-            'zh-TW': '透過 PlayerCap hook 控制外部播放器（目前僅汽水音樂可寫）。',
-            en: 'Controls the external player through the PlayerCap hook (currently SodaMusic only).',
-            in: 'Kendalikan pemutar eksternal lewat hook PlayerCap (saat ini hanya SodaMusic).',
-            vi: 'Điều khiển trình phát bên ngoài qua hook PlayerCap (hiện chỉ SodaMusic).',
+            'zh-CN': '通过 PlayerCap 已接入的播放器 hook 控制外部播放器（汽水音乐、网易云音乐、酷狗音乐、Spotify 等）。',
+            'zh-TW': '透過 PlayerCap 已接入的播放器 hook 控制外部播放器（汽水音樂、網易雲音樂、酷狗音樂、Spotify 等）。',
+            en: 'Controls the external player through a PlayerCap-integrated player hook (SodaMusic, NetEase Cloud Music, KuGou, Spotify and more).',
+            in: 'Kendalikan pemutar eksternal lewat hook pemutar yang terhubung ke PlayerCap (SodaMusic, NetEase Cloud Music, KuGou, Spotify, dan lainnya).',
+            vi: 'Điều khiển trình phát bên ngoài qua hook trình phát đã kết nối PlayerCap (SodaMusic, NetEase Cloud Music, KuGou, Spotify và hơn nữa).',
         },
         globalShortcut: true,
         run: () => control('toggle', '播放/暂停'),
@@ -431,11 +460,11 @@ export default function activate(folium) {
         id: 'next',
         label: commandLabel('PlayerCap：下一首（外部播放器）', 'PlayerCap：下一首（外部播放器）', 'PlayerCap: next (external player)'),
         description: {
-            'zh-CN': '通过 PlayerCap hook 切换到下一首（目前仅汽水音乐）。',
-            'zh-TW': '透過 PlayerCap hook 切換到下一首（目前僅汽水音樂）。',
-            en: 'Skips to the next track through the PlayerCap hook (SodaMusic only).',
-            in: 'Lewati ke lagu berikutnya lewat hook PlayerCap (hanya SodaMusic).',
-            vi: 'Chuyển bài tiếp theo qua hook PlayerCap (chỉ SodaMusic).',
+            'zh-CN': '通过 PlayerCap 已接入的播放器 hook 切换到下一首。',
+            'zh-TW': '透過 PlayerCap 已接入的播放器 hook 切換到下一首。',
+            en: 'Skips to the next track through a PlayerCap-integrated player hook.',
+            in: 'Lewati ke lagu berikutnya lewat hook pemutar yang terhubung ke PlayerCap.',
+            vi: 'Chuyển bài tiếp theo qua hook trình phát đã kết nối PlayerCap.',
         },
         globalShortcut: true,
         run: () => control('next', '下一首'),
@@ -444,11 +473,11 @@ export default function activate(folium) {
         id: 'previous',
         label: commandLabel('PlayerCap：上一首（外部播放器）', 'PlayerCap：上一首（外部播放器）', 'PlayerCap: previous (external player)'),
         description: {
-            'zh-CN': '通过 PlayerCap hook 切换到上一首（目前仅汽水音乐）。',
-            'zh-TW': '透過 PlayerCap hook 切換到上一首（目前僅汽水音樂）。',
-            en: 'Skips to the previous track through the PlayerCap hook (SodaMusic only).',
-            in: 'Lewati ke lagu sebelumnya lewat hook PlayerCap (hanya SodaMusic).',
-            vi: 'Chuyển về bài trước qua hook PlayerCap (chỉ SodaMusic).',
+            'zh-CN': '通过 PlayerCap 已接入的播放器 hook 切换到上一首。',
+            'zh-TW': '透過 PlayerCap 已接入的播放器 hook 切換到上一首。',
+            en: 'Skips to the previous track through a PlayerCap-integrated player hook.',
+            in: 'Lewati ke lagu sebelumnya lewat hook pemutar yang terhubung ke PlayerCap.',
+            vi: 'Chuyển về bài trước qua hook trình phát đã kết nối PlayerCap.',
         },
         globalShortcut: true,
         run: () => control('previous', '上一首'),
@@ -456,7 +485,7 @@ export default function activate(folium) {
 
     pushEnabled();
     void refreshFromMain();
-    log.info('[PlayerCap Bridge] client activated (hook-only lyrics, no SMTC).');
+    log.info('[PlayerCap Bridge] client activated (hook-only reads; hook controls plus control-only system fallback).');
 
     return () => {
         if (offsetSaveTimer) clearTimeout(offsetSaveTimer);

@@ -22,9 +22,17 @@ existing PlayerCap process, is reused instead of launching a second copy. Only
 a process started by the runner is stopped when the mod stops.
 
 The mod consumes PlayerCap's read-only `/service-status` and `/ws` endpoints
-for the track, artwork, clock and timed lyrics. For SodaMusic only, playback
-controls use the Node inspector (`127.0.0.1:9229`) that PlayerCap opens for
-that player; PlayerCap v4.0.11 itself has no playback-control endpoints.
+for the track, artwork, clock and timed lyrics. Playback controls use the
+write-capable hooks that PlayerCap opens for a player: SodaMusic's Node
+inspector (`127.0.0.1:9229`) and the local renderer/CEF debugging sessions for
+NetEase Cloud Music (`:9222`), KuGou (`:12233`) and Spotify (`:9223`).
+PlayerCap v4.0.11 itself has no playback-control endpoints.
+
+When a PlayerCap player has no write-capable hook (QQ Music, Apple Music,
+WeSing, Kuwo Music), the mod may use Windows System Media Transport Controls
+as a **control-only best-effort fallback**. That fallback is never used to
+read tracks, lyrics, artwork or position: all read data still comes only from
+PlayerCap's hook. COOL Radio remains read-only.
 
 Environment overrides:
 

@@ -228,10 +228,10 @@ test('hook-only main bridge drives Stage from PlayerCap events and clears on dis
 
         // A read-only player reports no write capability and rejects controls
         // without touching an inspector.
-        send({ type: 'player_switch', player: 'qqmusic', data: { from: 'sodamusic', to: 'qqmusic' } });
-        send({ type: 'status_update', player: 'qqmusic', data: { status: 'playing' } });
-        send({ type: 'song_info_update', player: 'qqmusic', data: { name: '稻香', singer: '周杰伦', title: '稻香 - 周杰伦', cover: '', cover_base64: '' } });
-        await waitFor(async () => (await rpc.get('status')()).track?.source === 'qqmusic', 'the read-only player state');
+        send({ type: 'player_switch', player: 'coolradio', data: { from: 'sodamusic', to: 'coolradio' } });
+        send({ type: 'status_update', player: 'coolradio', data: { status: 'playing' } });
+        send({ type: 'song_info_update', player: 'coolradio', data: { name: '稻香', singer: '周杰伦', title: '稻香 - 周杰伦', cover: '', cover_base64: '' } });
+        await waitFor(async () => (await rpc.get('status')()).track?.source === 'coolradio', 'the read-only player state');
         const readOnly = await rpc.get('status')();
         assert.equal(readOnly.control.supported, false);
         assert.equal(readOnly.control.reason, 'read-only-player');
