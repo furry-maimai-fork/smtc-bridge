@@ -1,4 +1,4 @@
-# PlayerCap 歌词桥（smtc-bridge）0.7.3
+# PlayerCap 歌词桥（smtc-bridge）0.7.4
 
 仓库：<https://github.com/furry-maimai-fork/smtc-bridge>
 
@@ -6,7 +6,7 @@
 
 > 模组 id 与安装目录继续保留为 `smtc-bridge`，可以从旧版直接更新。**读取路径（曲目、封面、进度、歌词、时钟）仍然 100% 只走 PlayerCap hook**，不读取 SMTC / MPRIS / AppleScript，也不会在线匹配歌词。0.7.0 为没有可写 hook 的播放器增加了一个**只用于控制**的 Windows 系统媒体兜底；它不会用于读取。
 
-> **0.7.3**：重写预览图——合并网易云音乐与汽水音乐实机截图，在图上直接写「用 Folia 控制音乐客户端」，并突出展示**可写 hook 直连的平台（网易云 / 汽水 / 酷狗 / Spotify）**与**系统控制兜底平台（QQ / Apple Music / 全民K歌 / 酷我）**。功能与 0.7.2 相同（0.7.2 修复为经宿主真正 Stage 入口进入舞台；0.7.1 改为 `.exe.gz` 满足市场体积上限）。
+> **0.7.4**：预览图在 0.7.3 的双实机截图 + 平台矩阵基础上，新增「**拖动进度 · 即时反馈**」重点宣传：展示进度条上方「已跳转到 1:12」提示，强调松手即跳转、立刻提示目标时间。功能与 0.7.2 相同（经宿主真正 Stage 入口进入舞台；`.exe.gz` 满足市场体积上限）。
 
 ## 0.7.x 新增
 
@@ -114,7 +114,7 @@ client.mjs → lyrics.transform → 舞台歌词
 ## 安装
 
 1. Folia 桌面版 0.8.0+；在「设置 → 模组」打开模组系统和社区模组。
-2. 在 [GitHub Releases](https://github.com/furry-maimai-fork/smtc-bridge/releases) 下载 `smtc-bridge-0.7.3.zip`，拖进模组页安装；或解压整个目录到 `%APPDATA%\Folia\mods\smtc-bridge`。
+2. 在 [GitHub Releases](https://github.com/furry-maimai-fork/smtc-bridge/releases) 下载 `smtc-bridge-0.7.4.zip`，拖进模组页安装；或解压整个目录到 `%APPDATA%\Folia\mods\smtc-bridge`。
 3. 启用并确认安全提示（0.7.0 新增 `stageLayers` 权限：在播放页叠加控制条）。PlayerCap 首次启动有约 10 秒隐私提示倒计时。
 4. 在「设置 → 连接与集成 → 舞台模式」选择 **Stage API** 并打开；从首页进入舞台/播放页。
 5. 在 PlayerCap 支持的播放器里播放音乐，播放页底部原播放条位置会出现 Folia 风格的悬浮控制条。播放器面板「播放控制」页也可操作。
