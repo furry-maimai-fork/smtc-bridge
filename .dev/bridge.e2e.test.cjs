@@ -115,8 +115,10 @@ test('hook-only main bridge drives Stage from PlayerCap events and clears on dis
     }));
     const previousHost = process.env.FOLIA_PLAYERCAP_HOST;
     const previousStage = process.env.FOLIA_STAGE_CONNECTION_FILE;
+    const previousAutoSetup = process.env.FOLIA_STAGE_AUTOCONFIG;
     process.env.FOLIA_PLAYERCAP_HOST = `127.0.0.1:${pcPort}`;
     process.env.FOLIA_STAGE_CONNECTION_FILE = connectionFile;
+    process.env.FOLIA_STAGE_AUTOCONFIG = '0';
 
     const rpc = new Map();
     const sent = [];
@@ -266,6 +268,8 @@ test('hook-only main bridge drives Stage from PlayerCap events and clears on dis
         else process.env.FOLIA_PLAYERCAP_HOST = previousHost;
         if (previousStage === undefined) delete process.env.FOLIA_STAGE_CONNECTION_FILE;
         else process.env.FOLIA_STAGE_CONNECTION_FILE = previousStage;
+        if (previousAutoSetup === undefined) delete process.env.FOLIA_STAGE_AUTOCONFIG;
+        else process.env.FOLIA_STAGE_AUTOCONFIG = previousAutoSetup;
         try { fs.rmSync(connectionFile, { force: true }); } catch { /* best effort */ }
         if (!pcWssClosed) {
             for (const socket of pcWss.clients) {
