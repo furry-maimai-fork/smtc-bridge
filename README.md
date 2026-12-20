@@ -1,4 +1,4 @@
-# PlayerCap 歌词桥（smtc-bridge）0.7.5
+# PlayerCap 歌词桥（smtc-bridge）0.7.6
 
 仓库：<https://github.com/furry-maimai-fork/smtc-bridge>
 
@@ -6,12 +6,15 @@
 
 > 模组 id 与安装目录继续保留为 `smtc-bridge`，可以从旧版直接更新。**读取路径（曲目、封面、进度、歌词、时钟）仍然 100% 只走 PlayerCap hook**，不读取 SMTC / MPRIS / AppleScript，也不会在线匹配歌词。0.7.0 为没有可写 hook 的播放器增加了一个**只用于控制**的 Windows 系统媒体兜底；它不会用于读取。
 
-> **0.7.5**：开箱即用——模组启动后**自动修改 Folia 宿主设置**：来源选为 **Stage API**、打开**舞台模式**开关，随后立刻连接宿主写出的 Stage API 连接文件并自动连上内置 PlayerCap；无需再手动进设置页。可用 `FOLIA_STAGE_AUTOCONFIG=0` 关闭自动改设置。
+> **0.7.6**：修复「舞台一直等待外部 API 输入 / 读取不到数据 / 上下一首说没有歌曲」：若 `127.0.0.1:8765` 上残留了一个卡在空闲等待状态的旧 PlayerCap 服务，模组现在会检测到 `player_running: []`，只结束这个确认是 PlayerCap 的空闲监听进程，然后启动随包的新实例重新接入播放器。自动配置宿主并连接的功能保持 0.7.5 的行为。
+>
+> 0.7.5：启动后自动把 Folia 舞台来源设为 **Stage API**、打开**舞台模式**并自动连接；`FOLIA_STAGE_AUTOCONFIG=0` 可关闭。
 >
 > 0.7.4：预览图宣传「拖动进度 · 即时反馈」（已跳转到 1:12）；0.7.2 修复为经宿主真正 Stage 入口进入舞台；0.7.1 用 `.exe.gz` 满足市场体积上限。
 
 ## 0.7.x 新增
 
+- **恢复卡死的旧 PlayerCap 服务（0.7.6）**：`PlayerCapRunner` 在复用 `127.0.0.1:8765` 前会读取 `/service-status`。若它是真正的 PlayerCap（有版本号）且 `player_running: []`，说明它卡在 `waiting_process` 空闲态；此时用 `netstat` 找到监听 PID、用 `tasklist` 确认映像名是 `Metabox-Nexus-PlayerCap.exe`，`taskkill` 后等待端口释放，再启动校验解压后的随包 v4.0.11 新实例。正在运行播放器的已有服务仍照常复用；不是 PlayerCap 或无法结束的进程不会动。
 - **自动配置宿主并连接（0.7.5）**：`lib/hostAutoSetup.cjs` 在 Folia 主窗口就绪后通过宿主自己的 preload API（`window.electron.getStageStatus()`、`saveSettings('STAGE_MODE_SOURCE','stage-api')`、`setStageEnabled(true)`）执行与设置页相同的 IPC：把舞台数据来源设为 **Stage API**、打开**舞台模式**。宿主随即启动本地 Stage API、写出 `stage/connection.json` 并推送更新后的状态；`bridge.cjs` 收到成功结果后立即 `refreshStage(true)` 自动连接，并把当前 PlayerCap hook 曲目推给舞台。不需要编辑宿主 `config.json`，不会覆盖其它设置；已配置好时是幂等的（仍会 await `setStageEnabled(true)` 让服务同步）。设置 `FOLIA_STAGE_AUTOCONFIG=0`（或 `false/off`）可关闭自动配置；状态命令的 `autoSetup` 显示 pending/ready/failed/disabled。
 
 - **悬浮控制条（播放页 `app.overlay` 图层）**：注册为 Folium `stageLayers` 的 `app.overlay` 条目，不是另一个系统进程。PlayerCap 有外部曲目时，自动把宿主原来的底部胶囊 `[data-ponder="player-bar"]` 占住/隐藏，在它的**同一底边、同一水平中心、同一展开宽度**上显示一条 Folia 风格的控制条：
@@ -118,7 +121,7 @@ client.mjs → lyrics.transform → 舞台歌词
 ## 安装
 
 1. Folia 桌面版 0.8.0+；在「设置 → 模组」打开模组系统和社区模组。
-2. 在 [GitHub Releases](https://github.com/furry-maimai-fork/smtc-bridge/releases) 下载 `smtc-bridge-0.7.5.zip`，拖进模组页安装；或解压整个目录到 `%APPDATA%\Folia\mods\smtc-bridge`。
+2. 在 [GitHub Releases](https://github.com/furry-maimai-fork/smtc-bridge/releases) 下载 `smtc-bridge-0.7.6.zip`，拖进模组页安装；或解压整个目录到 `%APPDATA%\Folia\mods\smtc-bridge`。
 3. 启用并确认安全提示（0.7.0 新增 `stageLayers` 权限：在播放页叠加控制条）。PlayerCap 首次启动有约 10 秒隐私提示倒计时。
 4. **无需手动设置**：0.7.5 会在主窗口就绪后自动把「设置 → 连接与集成 → 舞台模式」的来源设为 **Stage API** 并打开舞台模式，然后自动连接 Stage API（宿主写出连接文件）和内置 PlayerCap。若使用旧宿主/自动配置失败，可手动选择 Stage API 并打开舞台模式；设置 `FOLIA_STAGE_AUTOCONFIG=0` 可禁用自动配置。
 5. 在 PlayerCap 支持的播放器里播放音乐，播放页底部原播放条位置会出现 Folia 风格的悬浮控制条。播放器面板「播放控制」页也可操作。
