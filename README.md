@@ -1,4 +1,4 @@
-# PlayerCap 歌词桥（smtc-bridge）0.7.7
+# PlayerCap 歌词桥（smtc-bridge）0.7.8
 
 仓库：<https://github.com/furry-maimai-fork/smtc-bridge>
 
@@ -6,6 +6,8 @@
 
 > 模组 id 与安装目录继续保留为 `smtc-bridge`，可以从旧版直接更新。**读取路径（曲目、封面、进度、歌词、时钟）仍然 100% 只走 PlayerCap hook**，不读取 SMTC / MPRIS / AppleScript，也不会在线匹配歌词。0.7.0 为没有可写 hook 的播放器增加了一个**只用于控制**的 Windows 系统媒体兜底；它不会用于读取。
 
+> **0.7.8**：模组市场体积上限已放宽到 **24 MB**，不再需要压缩——取消 0.7.1 起的 `.exe.gz`，随包直接附带官方未修改的 **`playerCap/Metabox-Nexus-PlayerCap.exe`**（19,024,896 字节，SHA-256 `DAA6BBA7C8670E88BF84F84D797B0BB3C9E7CF831D4A0B1DDAE86A28F147931E`）。启动时直接复制到临时目录运行，不再解压；当前整个模组解包约 **19.25 MiB**，低于 24 MB 上限。功能与 0.7.7 相同。
+>
 > **0.7.7**：加快切歌响应。手动点上一首/下一首成功后立即进入快速轮询窗口；播放剩余 ≤ 8 秒时提前预轮询；任何新歌只要还在等待歌词，就每 120ms 持续向 PlayerCap 的 `/song_info`、`/all_lyrics` 重试，直到拿到匹配新歌的歌词（含纯音乐空歌词）或 15 秒重试窗口结束。并阻止旧歌缓存歌词在新歌等待期间把曲目覆盖回去。
 >
 > 0.7.6：自动恢复卡在 `waiting_process` / `player_running: []` 的旧 PlayerCap 服务；0.7.5：自动配置宿主舞台设置并连接。
@@ -21,7 +23,7 @@
   - 每秒时钟检查发现正在播放且剩余 ≤ 8 秒时提前开始，覆盖自然播到末尾/自动下一首；
   - `song_info_update` 已切到新歌但歌词仍 `awaitingLyrics` 时持续重试（前2.5秒 UI 的 pending 宽限到期后也不放弃），最长 15 秒重试窗口；纯音乐 `count=0` 空歌词也算已取得。
   - session 保护：新歌正在等歌词时，迟到的上一首 `all_lyrics` 会被丢弃，不会把新曲目覆盖回旧曲；汽水 `all_lyrics` 早于 `song_info` 的合法顺序仍保留。
-- **恢复卡死的旧 PlayerCap 服务（0.7.6）**：`PlayerCapRunner` 在复用 `127.0.0.1:8765` 前会读取 `/service-status`。若它是真正的 PlayerCap（有版本号）且 `player_running: []`，说明它卡在 `waiting_process` 空闲态；此时用 `netstat` 找到监听 PID、用 `tasklist` 确认映像名是 `Metabox-Nexus-PlayerCap.exe`，`taskkill` 后等待端口释放，再启动校验解压后的随包 v4.0.11 新实例。正在运行播放器的已有服务仍照常复用；不是 PlayerCap 或无法结束的进程不会动。
+- **恢复卡死的旧 PlayerCap 服务（0.7.6）**：`PlayerCapRunner` 在复用 `127.0.0.1:8765` 前会读取 `/service-status`。若它是真正的 PlayerCap（有版本号）且 `player_running: []`，说明它卡在 `waiting_process` 空闲态；此时用 `netstat` 找到监听 PID、用 `tasklist` 确认映像名是 `Metabox-Nexus-PlayerCap.exe`，`taskkill` 后等待端口释放，再启动随包 v4.0.11 新实例。正在运行播放器的已有服务仍照常复用；不是 PlayerCap 或无法结束的进程不会动。
 - **自动配置宿主并连接（0.7.5）**：`lib/hostAutoSetup.cjs` 在 Folia 主窗口就绪后通过宿主自己的 preload API（`window.electron.getStageStatus()`、`saveSettings('STAGE_MODE_SOURCE','stage-api')`、`setStageEnabled(true)`）执行与设置页相同的 IPC：把舞台数据来源设为 **Stage API**、打开**舞台模式**。宿主随即启动本地 Stage API、写出 `stage/connection.json` 并推送更新后的状态；`bridge.cjs` 收到成功结果后立即 `refreshStage(true)` 自动连接，并把当前 PlayerCap hook 曲目推给舞台。不需要编辑宿主 `config.json`，不会覆盖其它设置；已配置好时是幂等的（仍会 await `setStageEnabled(true)` 让服务同步）。设置 `FOLIA_STAGE_AUTOCONFIG=0`（或 `false/off`）可关闭自动配置；状态命令的 `autoSetup` 显示 pending/ready/failed/disabled。
 
 - **悬浮控制条（播放页 `app.overlay` 图层）**：注册为 Folium `stageLayers` 的 `app.overlay` 条目，不是另一个系统进程。PlayerCap 有外部曲目时，自动把宿主原来的底部胶囊 `[data-ponder="player-bar"]` 占住/隐藏，在它的**同一底边、同一水平中心、同一展开宽度**上显示一条 Folia 风格的控制条：
@@ -61,8 +63,8 @@ PlayerCap v4.0.11 自己的 `/ws`、`/control` 等接口是只读的；README �
 
 ## 内置 PlayerCap（直接内置，无需另装）
 
-- 随包 **`playerCap/Metabox-Nexus-PlayerCap.exe.gz`**：官方 v4.0.11 Windows x64 release 的无损 gzip 副本（为满足模组市场 16 MB 解包上限；启动时解压到临时目录并校验解压后 SHA-256 `DAA6BBA7C8670E88BF84F84D797B0BB3C9E7CF831D4A0B1DDAE86A28F147931E`，不匹配不会执行）。MIT，许可见 `playerCap/LICENSE`，说明见 `playerCap/README.md`、`playerCap/CONFIG.README.md`、`playerCap/THIRD_PARTY_NOTICES.md`。
-- Windows 上模组启动时自动暂存到 `%TEMP%\smtc-bridge\PlayerCap`，以 `-addr 127.0.0.1:8765` 启动，只监听回环。已有可连接服务就复用；默认端口已有同名进程在启动中则等待它，不抢跑第二个；非默认端口/外部地址不会误判。只有由本模组启动的子进程会在停止时用 `taskkill /T /F` 结束。
+- 随包 **`playerCap/Metabox-Nexus-PlayerCap.exe`**：官方 v4.0.11 Windows x64 release 的未修改原文件（19,024,896 字节，SHA-256 `DAA6BBA7C8670E88BF84F84D797B0BB3C9E7CF831D4A0B1DDAE86A28F147931E`）。市场解包上限已为 24 MB，因此 0.7.8 起直接内置普通 exe，**不再使用 `.exe.gz` 压缩/解压**。MIT，许可见 `playerCap/LICENSE`，说明见 `playerCap/README.md`、`playerCap/CONFIG.README.md`、`playerCap/THIRD_PARTY_NOTICES.md`。
+- Windows 上模组启动时自动暂存到 `%TEMP%\smtc-bridge\PlayerCap`，以 `-addr 127.0.0.1:8765` 启动，只监听回环。已有且正在使用播放器的服务复用；默认端口若只有空闲卡死的旧服务则按 0.7.6 自愈重启为随包实例；已有同名进程在启动中则等待它，不抢跑第二个；非默认端口/外部地址不会误判。只有由本模组启动的子进程会在停止时用 `taskkill /T /F` 结束。
 - 非 Windows 不启动内置程序。环境变量：
   - `FOLIA_PLAYERCAP_AUTOSTART=0`：不自动启动内置服务（仍可连接已有实例）。
   - `FOLIA_PLAYERCAP_HOST=host:port`：改用外部实例（非回环地址不启动内置程序），默认 `127.0.0.1:8765`。
@@ -128,7 +130,7 @@ client.mjs → lyrics.transform → 舞台歌词
 ## 安装
 
 1. Folia 桌面版 0.8.0+；在「设置 → 模组」打开模组系统和社区模组。
-2. 在 [GitHub Releases](https://github.com/furry-maimai-fork/smtc-bridge/releases) 下载 `smtc-bridge-0.7.7.zip`，拖进模组页安装；或解压整个目录到 `%APPDATA%\Folia\mods\smtc-bridge`。
+2. 在 [GitHub Releases](https://github.com/furry-maimai-fork/smtc-bridge/releases) 下载 `smtc-bridge-0.7.8.zip`，拖进模组页安装；或解压整个目录到 `%APPDATA%\Folia\mods\smtc-bridge`。
 3. 启用并确认安全提示（0.7.0 新增 `stageLayers` 权限：在播放页叠加控制条）。PlayerCap 首次启动有约 10 秒隐私提示倒计时。
 4. **无需手动设置**：0.7.5 会在主窗口就绪后自动把「设置 → 连接与集成 → 舞台模式」的来源设为 **Stage API** 并打开舞台模式，然后自动连接 Stage API（宿主写出连接文件）和内置 PlayerCap。若使用旧宿主/自动配置失败，可手动选择 Stage API 并打开舞台模式；设置 `FOLIA_STAGE_AUTOCONFIG=0` 可禁用自动配置。
 5. 在 PlayerCap 支持的播放器里播放音乐，播放页底部原播放条位置会出现 Folia 风格的悬浮控制条。播放器面板「播放控制」页也可操作。
@@ -181,7 +183,7 @@ npm test
 | `lib/systemTransport.cjs` / `lib/systemControl.ps1` | 仅控制的 Windows 系统媒体兜底 |
 | `stageNavigation.mjs` | 点击悬浮条时通过宿主真实 Stage 入口进入舞台 |
 | `lib/stage.cjs` | Stage API 连接文件与 HTTP 客户端 |
-| `playerCap/` | 内置官方 PlayerCap v4.0.11 的 `.exe.gz`、许可、上游说明 |
+| `playerCap/` | 内置官方 PlayerCap v4.0.11 的普通 `.exe`、许可、上游说明 |
 
 ## 许可
 

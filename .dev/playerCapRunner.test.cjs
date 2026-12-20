@@ -2,24 +2,22 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
 const http = require('node:http');
-const zlib = require('node:zlib');
+const path = require('node:path');
 const {
-    OFFICIAL_EXE_SHA256,
-    decompressExecutable,
     isIdlePlayerCapService,
     readServiceStatus,
-    sha256Hex,
 } = require('../lib/playerCapRunner.cjs');
 
-test('bundled gzip runtime must inflate to the pinned official SHA-256', () => {
-    const fakeExe = Buffer.from('MZ fake PlayerCap executable bytes for checksum test');
-    const archive = zlib.gzipSync(fakeExe);
-    const hash = sha256Hex(fakeExe);
-    assert.equal(OFFICIAL_EXE_SHA256.length, 64);
-    assert.deepEqual(decompressExecutable(archive, hash), fakeExe);
-    assert.throws(() => decompressExecutable(archive, '0'.repeat(64)), /checksum mismatch/);
-    assert.throws(() => decompressExecutable(Buffer.from('not gzip'), hash), /not valid gzip/);
+test('bundled PlayerCap is the plain official executable, not a compressed archive', () => {
+    const bundled = path.join(__dirname, '..', 'playerCap', 'Metabox-Nexus-PlayerCap.exe');
+    assert.equal(fs.existsSync(bundled), true);
+    assert.equal(fs.existsSync(`${bundled}.gz`), false);
+    const bytes = fs.readFileSync(bundled);
+    assert.equal(bytes.length, 19024896);
+    assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), 'daa6bba7c8670e88bf84f84d797b0bb3c9e7cf831d4a0b1ddae86a28f147931e');
 });
 
 test('only a real PlayerCap that reports an empty player_running list is treated as idle/stale', () => {
